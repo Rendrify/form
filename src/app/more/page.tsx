@@ -19,17 +19,17 @@ export default function MorePage() {
   const active = goals.filter((g) => g.status === "active").length;
 
   const tiles: { href: string; label: string; art: ArtName; status: string; alert?: boolean }[] = [
-    { href: "/skin", label: "Skin", art: "skin", status: lastSkin ? relDay(lastSkin, today) : "No entries" },
-    { href: "/grooming", label: "Grooming", art: "scissors", status: due ? `${due} due` : "Up to date", alert: due > 0 },
-    { href: "/goals", label: "Goals", art: "goals", status: active ? `${active} active` : "None yet" },
-    { href: "/insights", label: "Intelligence", art: "insights", status: "Weekly review" },
-    { href: "/routines", label: "Routines", art: "checklist", status: "Edit steps" },
-    { href: "/settings", label: "Settings", art: "settings", status: "Backup, lock" },
+    { href: "/skin", label: "Hud", art: "skin", status: lastSkin ? relDay(lastSkin, today) : "Inga anteckningar" },
+    { href: "/grooming", label: "Skötsel", art: "scissors", status: due ? `${due} att göra` : "Allt är gjort", alert: due > 0 },
+    { href: "/goals", label: "Mål", art: "goals", status: active ? `${active} ${active === 1 ? "aktivt" : "aktiva"}` : "Inga än" },
+    { href: "/insights", label: "Analys", art: "insights", status: "Veckoöversikt" },
+    { href: "/routines", label: "Rutiner", art: "checklist", status: "Ändra steg" },
+    { href: "/settings", label: "Inställningar", art: "settings", status: "Backup och lås" },
   ];
 
   return (
     <>
-      <PageHeader title="More" />
+      <PageHeader title="Mer" />
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href} className="flex flex-col rounded-xl border border-line bg-surface p-4 active:bg-raised">
@@ -39,7 +39,7 @@ export default function MorePage() {
           </Link>
         ))}
       </div>
-      <p className="mt-6 text-center text-[12px] text-faint">Stored on this device only.</p>
+      <p className="mt-6 text-center text-[12px] text-faint">Sparas bara på den här enheten.</p>
     </>
   );
 }

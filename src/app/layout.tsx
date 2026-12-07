@@ -9,7 +9,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "FORM",
-  description: "Personal grooming and self-improvement. Private and stored on this device.",
+  description: "Personlig skötsel och utveckling. Privat och sparat på den här enheten.",
   manifest: asset("/manifest.webmanifest"),
   appleWebApp: { capable: true, title: "FORM", statusBarStyle: "black-translucent" },
   icons: { icon: asset("/icons/icon-192.png"), apple: asset("/icons/apple-touch-icon.png") },
@@ -29,7 +29,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('form-theme')||'
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang="en"
+      lang="sv"
       data-theme="dark"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}

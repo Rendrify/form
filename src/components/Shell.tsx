@@ -12,18 +12,18 @@ import { LockScreen } from "./LockScreen";
 import { Host } from "./ui";
 
 export const NAV = [
-  { href: "/", label: "Today", icon: "today" },
-  { href: "/products", label: "Products", icon: "products" },
-  { href: "/hair", label: "Hair", icon: "hair" },
-  { href: "/skin", label: "Skin", icon: "skin" },
-  { href: "/progress", label: "Progress", icon: "progress" },
-  { href: "/grooming", label: "Grooming", icon: "grooming" },
-  { href: "/goals", label: "Goals", icon: "goals" },
-  { href: "/insights", label: "Intelligence", icon: "insights" },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/", label: "I dag", icon: "today" },
+  { href: "/products", label: "Produkter", icon: "products" },
+  { href: "/hair", label: "Hår", icon: "hair" },
+  { href: "/skin", label: "Hud", icon: "skin" },
+  { href: "/progress", label: "Framsteg", icon: "progress" },
+  { href: "/grooming", label: "Skötsel", icon: "grooming" },
+  { href: "/goals", label: "Mål", icon: "goals" },
+  { href: "/insights", label: "Analys", icon: "insights" },
+  { href: "/settings", label: "Inställningar", icon: "settings" },
 ];
 
-const TABS = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/more", label: "More", icon: "more" }];
+const TABS = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/more", label: "Mer", icon: "more" }];
 const UNDER_MORE = ["/more", "/insights", "/skin", "/grooming", "/goals", "/settings"];
 
 function clean(path: string) {
@@ -93,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {/* Sidebar, tablet and desktop */}
       <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-line px-3 py-6 md:flex">
         <div className="mb-8 px-3 text-[15px] font-semibold tracking-[0.28em]">FORM</div>
-        <nav className="flex flex-col gap-0.5" aria-label="Main">
+        <nav className="flex flex-col gap-0.5" aria-label="Huvudmeny">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -108,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <p className="mt-auto px-3 text-[12px] leading-snug text-faint">Stored on this device only.</p>
+        <p className="mt-auto px-3 text-[12px] leading-snug text-faint">Sparas bara på den här enheten.</p>
       </aside>
 
       <main className="md:pl-56">
@@ -119,7 +119,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* Tab bar, phone */}
       <nav
-        aria-label="Main"
+        aria-label="Huvudmeny"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
         <div className="mx-auto flex h-[62px] max-w-2xl">

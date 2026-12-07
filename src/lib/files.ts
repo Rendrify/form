@@ -1,5 +1,7 @@
 "use client";
 
+import { decimal } from "./dates";
+
 /**
  * Decode, downscale and re-encode a picked image entirely on the device.
  * Re-encoding through a canvas also drops EXIF metadata (location, device),
@@ -23,7 +25,7 @@ export async function resizeImage(
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error("This image could not be read."));
+        reject(new Error("Bilden kunde inte läsas."));
       };
       img.src = url;
     });
@@ -37,7 +39,7 @@ export async function resizeImage(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not available.");
+  if (!ctx) throw new Error("Bilden kunde inte behandlas.");
   ctx.drawImage(source, 0, 0, width, height);
   if ("close" in source) source.close();
   return { data: canvas.toDataURL("image/jpeg", quality), width, height };
@@ -71,6 +73,6 @@ export async function saveFile(name: string, content: string, mime: string): Pro
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+  if (n < 1024 ** 3) return `${decimal(n / 1024 ** 2)} MB`;
+  return `${decimal(n / 1024 ** 3, 2)} GB`;
 }

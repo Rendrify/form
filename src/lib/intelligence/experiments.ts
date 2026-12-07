@@ -1,6 +1,7 @@
 // One controlled experiment at a time: change a single thing, hold the rest.
 
 import { addDays, pad, timeToMinutes } from "../dates";
+import { HAIR_STATE_LABEL } from "../labels";
 import type { HairLog, HairProductUse, HairRoutine } from "../types";
 import type { Change } from "./changes";
 import { MIN_GROUP, compare, fix, mean, plural, productName, type Comparison, type Dataset } from "./core";
@@ -46,11 +47,11 @@ export type Draft = Omit<Experiment, "id" | "status" | "startDate">;
 export type Recommendation = { type: "experiment"; draft: Draft } | { type: "baseline"; title: string; detail: string; routineId?: string };
 
 const HAIR_CONSTANTS = (r: HairRoutine) => [
-  `Start from ${r.hairState.toLowerCase()} hair each time`,
-  "Wash, or skip washing, the same way for every trial",
-  "Same quantities of everything else, same drying and technique",
-  "Rate straight after, at 4 hours and at 8 hours",
-  "Alternate A and B, on ordinary days with similar activity",
+  `Börja med ${HAIR_STATE_LABEL[r.hairState].toLowerCase()} varje gång`,
+  "Tvätta, eller låt bli, på samma sätt vid varje test",
+  "Samma mängd av allt annat, samma torkning och teknik",
+  "Betygsätt direkt efteråt, efter 4 timmar och efter 8 timmar",
+  "Varva A och B, på vanliga dagar med liknande aktiviteter",
 ];
 
 function hairDraft(data: Dataset, base: HairRoutine, productId: string, action: "add" | "remove", metric: HairDesign["metric"], why: string): Draft {
@@ -61,9 +62,9 @@ function hairDraft(data: Dataset, base: HairRoutine, productId: string, action: 
   return {
     key: `hair:${base.id}:${action}:${productId}`,
     kind: "hair",
-    title: `${base.name}: ${action === "remove" ? "without" : "with"} ${name}`,
+    title: `${base.name}: ${action === "remove" ? "utan" : "med"} ${name}`,
     why,
-    variable: `${name}. Version A is ${base.name} as it is; version B ${action === "remove" ? "leaves it out" : "adds it"}.`,
+    variable: `${name}. Version A är ${base.name} som den är, version B ${action === "remove" ? "utesluter produkten" : "lägger till produkten"}.`,
     constants: HAIR_CONSTANTS(base),
     hair: { baseRoutineId: base.id, productId, action, metric, arms: { A: base.products, B }, trialsPerArm: MIN_GROUP },
   };
@@ -87,9 +88,9 @@ function candidates(data: Dataset): Draft[] {
     for (const s of productSignals(data).signals) {
       const id = s.productIds[0];
       if (s.productIds.length !== 1 || !inBase(id) || base.r.products.length < 2) continue;
-      const problem = s.metric === "oiliness" ? "greasier" : "flatter";
+      const problem = s.metric === "oiliness" ? "flottigare" : "plattare";
       out.push(
-        hairDraft(data, base.r, id, "remove", s.metric, `In past trials ${productName(data.products, id)} went with ${problem} hair. That is only a correlation; this tests it directly.`),
+        hairDraft(data, base.r, id, "remove", s.metric, `I tidigare test har ${productName(data.products, id)} hängt ihop med ${problem} hår. Det är bara ett samband, det här testar det direkt.`),
       );
     }
   }
@@ -107,16 +108,16 @@ function candidates(data: Dataset): Draft[] {
     out.push({
       key: `habit:${routine.id}:${time}`,
       kind: "habit",
-      title: `Try ${routine.name} at ${time}`,
-      why: `Over ${days} days you ticked ${Math.round((stepsDone / stepsTotal) * 100)}% of its steps.`,
-      variable: `The scheduled time, ${late ? "one hour earlier" : "one hour later"}. Nothing else changes.`,
-      constants: ["Same steps in the same order", "Same days", `Compare after at least ${MIN_DAYS} scheduled days`],
+      title: `Testa ${routine.name} kl. ${time}`,
+      why: `Under ${days} dagar har du bockat av ${Math.round((stepsDone / stepsTotal) * 100)} % av stegen.`,
+      variable: `Den schemalagda tiden, ${late ? "en timme tidigare" : "en timme senare"}. Inget annat ändras.`,
+      constants: ["Samma steg i samma ordning", "Samma dagar", `Jämför efter minst ${MIN_DAYS} schemalagda dagar`],
       habit: {
         routineId: routine.id,
         routineName: routine.name,
         change: { kind: "routine-time", routineId: routine.id, time },
-        before: `${routine.name} at ${routine.time}`,
-        after: `${routine.name} at ${time}`,
+        before: `${routine.name} kl. ${routine.time}`,
+        after: `${routine.name} kl. ${time}`,
         baseline: { done: stepsDone, total: stepsTotal },
       },
     });
@@ -129,17 +130,17 @@ function candidates(data: Dataset): Draft[] {
   const drops = trials.filter((l) => l.checkpoints.h0).map((l) => l.checkpoints.h8!.volume - l.checkpoints.h0!.volume);
   if (drops.length >= MIN_GROUP && mean(drops) <= -1) {
     for (const p of data.products) {
-      if (p.category !== "Hair styling" || inBase(p.id) || !/powder|mousse|sidekick|pre-?styl|volum/i.test(p.name)) continue;
-      out.push(hairDraft(data, base.r, p.id, "add", "volume", `${base.r.name} lost ${fix(-mean(drops))} points of volume on average between 0 and 8 hours.`));
+      if (p.category !== "Hair styling" || inBase(p.id) || !/powder|puder|mousse|skum|sidekick|pre-?styl|förstyl|volym|volum/i.test(p.name)) continue;
+      out.push(hairDraft(data, base.r, p.id, "add", "volume", `${base.r.name} har i snitt tappat ${fix(-mean(drops))} poäng i volym mellan 0 och 8 timmar.`));
     }
   }
 
   // 4. Does hairspray earn its place?
-  const spray = data.products.find((p) => p.category === "Hair styling" && /elnett|spray/i.test(p.name));
+  const spray = data.products.find((p) => p.category === "Hair styling" && /elnett|spray|sprej/i.test(p.name));
   if (spray) {
     const used = inBase(spray.id);
     if (!used || base.r.products.length > 1) {
-      out.push(hairDraft(data, base.r, spray.id, used ? "remove" : "add", "hold", `You have a baseline for ${base.r.name}, so you can test what hairspray adds to hold.`));
+      out.push(hairDraft(data, base.r, spray.id, used ? "remove" : "add", "hold", `Du har ett utgångsläge för ${base.r.name}, så du kan testa vad hårsprayen tillför för stadgan.`));
     }
   }
   return out;
@@ -156,8 +157,8 @@ export function recommend(data: Dataset, experiments: Experiment[], dismissed: s
   if (base && base.trials.length < MIN_GROUP) {
     return {
       type: "baseline",
-      title: `First, a baseline for ${base.r.name}`,
-      detail: `Record ${MIN_GROUP - base.trials.length} more ${MIN_GROUP - base.trials.length === 1 ? "trial" : "trials"} of it with an 8 hour rating. Without a baseline there is nothing to compare a change against.`,
+      title: `Först ett utgångsläge för ${base.r.name}`,
+      detail: `Registrera ${MIN_GROUP - base.trials.length} test till med betyg efter 8 timmar. Utan ett utgångsläge finns inget att jämföra en ändring med.`,
       routineId: base.r.id,
     };
   }
@@ -182,8 +183,8 @@ export function hairResult(experiment: Experiment, logs: HairLog[]): HairResult 
   const arms: Record<"A" | "B", HairLog[]> = { A: [], B: [] };
   const excluded: HairResult["excluded"] = [];
   for (const log of logs.filter((l) => l.experimentId === experiment.id && l.arm)) {
-    if (setKey(log) !== armKey(d.arms[log.arm!])) excluded.push({ log, reason: "products differed from the plan" });
-    else if (!log.checkpoints.h8) excluded.push({ log, reason: "no 8 hour rating yet" });
+    if (setKey(log) !== armKey(d.arms[log.arm!])) excluded.push({ log, reason: "andra produkter än planerat" });
+    else if (!log.checkpoints.h8) excluded.push({ log, reason: "betyg efter 8 timmar saknas" });
     else arms[log.arm!].push(log);
   }
   const values = (list: HairLog[]) => list.map((l) => l.checkpoints.h8![d.metric]);
@@ -192,21 +193,21 @@ export function hairResult(experiment: Experiment, logs: HairLog[]): HairResult 
 
   const all = [...arms.A, ...arms.B];
   const caveats: string[] = [];
-  if (new Set(all.map((l) => l.washed).filter((w) => w !== undefined)).size > 1) caveats.push("Washing was not the same across trials.");
+  if (new Set(all.map((l) => l.washed).filter((w) => w !== undefined)).size > 1) caveats.push("Håret tvättades inte på samma sätt i alla test.");
   const quantities = (l: HairLog) => l.products.filter((p) => p.productId !== d.productId).map((p) => `${p.productId}:${p.quantity}`).sort().join("|");
-  if (new Set(all.map(quantities)).size > 1) caveats.push("Quantities of the other products varied.");
+  if (new Set(all.map(quantities)).size > 1) caveats.push("Mängden av de andra produkterna varierade.");
 
   let winner: HairResult["winner"] = null;
-  let summary = `A: ${arms.A.length} of ${d.trialsPerArm} trials. B: ${arms.B.length} of ${d.trialsPerArm}. No result until both are complete.`;
+  let summary = `A: ${arms.A.length} av ${d.trialsPerArm} test. B: ${arms.B.length} av ${d.trialsPerArm}. Inget resultat förrän båda är klara.`;
   if (comparison) {
     const better = d.metric === "oiliness" ? comparison.gap < 0 : comparison.gap > 0;
     winner = comparison.clear ? (better ? "B" : "A") : "none";
-    const numbers = `${d.metric} at 8 hours averaged ${fix(comparison.a)} for A and ${fix(comparison.b)} for B`;
+    const numbers = `${{ volume: "volymen", hold: "stadgan", oiliness: "fettet" }[d.metric]} efter 8 timmar var i snitt ${fix(comparison.a)} för A och ${fix(comparison.b)} för B`;
     summary =
       winner === "none"
-        ? `No clear difference: ${numbers}.`
-        : `Version ${winner} did better: ${numbers}${d.metric === "oiliness" ? " (lower is better)" : ""}.`;
-    caveats.push("A small, self-rated comparison. It is better evidence than past correlations, but not proof of cause.");
+        ? `Ingen tydlig skillnad: ${numbers}.`
+        : `Version ${winner} gick bättre: ${numbers}${d.metric === "oiliness" ? " (lägre är bättre)" : ""}.`;
+    caveats.push("En liten jämförelse med egna betyg. Den säger mer än tidigare samband men bevisar inte orsaken.");
   }
   return { ...arms, excluded, comparison, winner, summary, caveats };
 }
@@ -224,7 +225,7 @@ export function habitResult(experiment: Experiment, data: Dataset) {
   const stats = routineStats(data, from, to).find((s) => s.routine.id === h.routineId);
   const days = stats?.days ?? 0;
   if (!stats || days < MIN_DAYS) {
-    return { days, verdict: null, summary: `${days} of ${MIN_DAYS} days measured since the change.` };
+    return { days, verdict: null, summary: `${days} av ${MIN_DAYS} dagar uppmätta sedan ändringen.` };
   }
   const now = stats.stepsDone / stats.stepsTotal;
   const before = h.baseline.done / h.baseline.total;
@@ -232,8 +233,8 @@ export function habitResult(experiment: Experiment, data: Dataset) {
   return {
     days,
     verdict,
-    summary: `${Math.round(now * 100)}% of steps ticked over ${plural(days, "day")}, against ${Math.round(before * 100)}% before. ${
-      verdict === "better" ? "It went up after the change." : verdict === "worse" ? "It went down after the change." : "No clear change."
+    summary: `${Math.round(now * 100)} % av stegen avbockade under ${plural(days, "dag", "dagar")}, mot ${Math.round(before * 100)} % tidigare. ${
+      verdict === "better" ? "Andelen gick upp efter ändringen." : verdict === "worse" ? "Andelen gick ned efter ändringen." : "Ingen tydlig förändring."
     }`,
   };
 }

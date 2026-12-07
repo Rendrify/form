@@ -54,16 +54,16 @@ export function planWrites(data: Pick<Dataset, "routines" | "hairRoutines">, cha
 export function timeProposals(data: Dataset): Proposal[] {
   return timeShifts(data).map((s) => ({
     key: `time:${s.routine.id}:${s.suggested}`,
-    title: `Move ${s.routine.name} to ${s.suggested}`,
-    reason: `Over ${s.days} days you usually got to it about ${Math.abs(Math.round(s.minutes / 5) * 5)} minutes ${s.minutes > 0 ? "later" : "earlier"} than scheduled.`,
-    before: `${s.routine.name} at ${s.routine.time}`,
-    after: `${s.routine.name} at ${s.suggested}`,
+    title: `Flytta ${s.routine.name} till ${s.suggested}`,
+    reason: `Under ${s.days} dagar har du oftast gjort den ungefär ${Math.abs(Math.round(s.minutes / 5) * 5)} minuter ${s.minutes > 0 ? "senare" : "tidigare"} än schemalagt.`,
+    before: `${s.routine.name} kl. ${s.routine.time}`,
+    after: `${s.routine.name} kl. ${s.suggested}`,
     change: { kind: "routine-time", routineId: s.routine.id, time: s.suggested },
   }));
 }
 
-const isPreStyler = (name: string) => /mousse|sidekick|pre-?styl/i.test(name);
-const isSpray = (name: string) => /spray|elnett/i.test(name);
+const isPreStyler = (name: string) => /mousse|skum|sidekick|pre-?styl|förstyl/i.test(name);
+const isSpray = (name: string) => /spray|sprej|elnett/i.test(name);
 
 /**
  * Where a new styling step belongs: pre-stylers before drying, hairspray last,
@@ -87,7 +87,7 @@ export function stepPosition(data: Pick<Dataset, "products">, routine: Routine, 
 export function hairProposals(data: Dataset, hairRoutineId: string, productId: string, action: "add" | "remove", why: string): Proposal[] {
   const out: Proposal[] = [];
   const name = productName(data.products, productId);
-  const list = (ids: HairProductUse[]) => ids.map((p) => productName(data.products, p.productId)).join(", ") || "No products";
+  const list = (ids: HairProductUse[]) => ids.map((p) => productName(data.products, p.productId)).join(", ") || "Inga produkter";
 
   const hair = data.hairRoutines.find((r) => r.id === hairRoutineId);
   if (hair && (action === "remove") === hair.products.some((p) => p.productId === productId)) {
@@ -97,7 +97,7 @@ export function hairProposals(data: Dataset, hairRoutineId: string, productId: s
         : [...hair.products, { productId, quantity: data.products.find((p) => p.id === productId)?.amountPerUse ?? "" }];
     out.push({
       key: `hair:${hair.id}:${action}:${productId}`,
-      title: `${action === "remove" ? "Remove" : "Add"} ${name} ${action === "remove" ? "from" : "to"} ${hair.name}`,
+      title: `${action === "remove" ? "Ta bort" : "Lägg till"} ${name} ${action === "remove" ? "från" : "i"} ${hair.name}`,
       reason: why,
       before: list(hair.products),
       after: list(products),
@@ -112,10 +112,10 @@ export function hairProposals(data: Dataset, hairRoutineId: string, productId: s
     if (action === "remove" && step) {
       out.push({
         key: `daily:${daily.id}:remove:${productId}`,
-        title: `Remove “${step.title}” from your ${daily.name} routine`,
+        title: `Ta bort ”${step.title}” från rutinen ${daily.name}`,
         reason: why,
-        before: `${daily.steps.length} steps, including ${step.title} (${name})`,
-        after: `${daily.steps.length - 1} steps`,
+        before: `${daily.steps.length} steg, bland annat ${step.title} (${name})`,
+        after: `${daily.steps.length - 1} steg`,
         change: { kind: "remove-step", routineId: daily.id, stepId: step.id },
       });
     }
@@ -124,15 +124,15 @@ export function hairProposals(data: Dataset, hairRoutineId: string, productId: s
     if (index !== null && product) {
       out.push({
         key: `daily:${daily.id}:add:${productId}`,
-        title: `Add ${name} to your ${daily.name} routine`,
+        title: `Lägg till ${name} i rutinen ${daily.name}`,
         reason: why,
-        before: `${daily.steps.length} steps`,
-        after: `${daily.steps.length + 1} steps, with ${name} ${index ? `after “${daily.steps[index - 1].title}”` : "first"}`,
+        before: `${daily.steps.length} steg`,
+        after: `${daily.steps.length + 1} steg, med ${name} ${index ? `efter ”${daily.steps[index - 1].title}”` : "först"}`,
         change: {
           kind: "add-step",
           routineId: daily.id,
           index,
-          step: { id: `added-${productId}`, title: `Apply ${product.name}`, detail: product.instructions, productId, quantity: product.amountPerUse, durationMin: 1 },
+          step: { id: `added-${productId}`, title: `Använd ${product.name}`, detail: product.instructions, productId, quantity: product.amountPerUse, durationMin: 1 },
         },
       });
     }

@@ -1,5 +1,5 @@
-import { addDays, diffDays, fmt, startOfWeek, weekdayIndex } from "../dates";
-import { dayProgress, groomingLabel, groomingStatus, isDue } from "../logic";
+import { addDays, decimal, diffDays, fmt, startOfWeek, weekdayIndex } from "../dates";
+import { dayProgress, groomingLabel, groomingStatus, intervalLabel, isDue } from "../logic";
 import type { Completion, Photo } from "../types";
 import { fix, mean, plural, type Dataset } from "./core";
 import { armKey, hairResult, nextArm, type Experiment, type Recommendation } from "./experiments";
@@ -18,7 +18,7 @@ const within = <T extends { date: string }>(rows: T[], start: string) => rows.fi
 function delta(a: number | null, b: number | null, digits = 1, unit = ""): string | undefined {
   if (a === null || b === null) return undefined;
   const d = Number((a - b).toFixed(digits));
-  return d === 0 ? "no change" : `${d > 0 ? "+" : ""}${d}${unit}`;
+  return d === 0 ? "samma" : `${d > 0 ? "+" : ""}${decimal(d, digits)}${unit}`;
 }
 
 function routinePct(data: Dataset, comps: Map<string, Completion>, weekStart: string): number | null {
@@ -52,25 +52,25 @@ export function weekReview(data: Dataset, weekStart: string) {
 
   const rc = routinePct(data, comps, weekStart);
   const rp = routinePct(data, comps, prev);
-  const whole = (n: number) => `${Math.round(n)}%`;
-  rows.push({ label: "Routine steps done", current: show(rc, whole), previous: show(rp, whole), change: delta(rc, rp, 0, " pts") });
+  const whole = (n: number) => `${Math.round(n)} %`;
+  rows.push({ label: "Avbockade rutinsteg", current: show(rc, whole), previous: show(rp, whole), change: delta(rc, rp, 0, " p.e.") });
 
   const hair = within(data.hairLogs, weekStart);
   const hairPrev = within(data.hairLogs, prev);
-  rows.push({ label: "Hair trials", current: String(hair.length), previous: String(hairPrev.length) });
+  rows.push({ label: "Hårtest", current: String(hair.length), previous: String(hairPrev.length) });
   const rating = avg(hair.filter((l) => l.rating).map((l) => l.rating));
   const ratingPrev = avg(hairPrev.filter((l) => l.rating).map((l) => l.rating));
-  rows.push({ label: "Average hair rating", current: show(rating), previous: show(ratingPrev), change: delta(rating, ratingPrev) });
+  rows.push({ label: "Snittbetyg för håret", current: show(rating), previous: show(ratingPrev), change: delta(rating, ratingPrev) });
   const vol = avg(hair.flatMap((l) => (l.checkpoints.h8 ? [l.checkpoints.h8.volume] : [])));
   const volPrev = avg(hairPrev.flatMap((l) => (l.checkpoints.h8 ? [l.checkpoints.h8.volume] : [])));
-  rows.push({ label: "Volume at 8 h", current: show(vol), previous: show(volPrev), change: delta(vol, volPrev) });
+  rows.push({ label: "Volym efter 8 h", current: show(vol), previous: show(volPrev), change: delta(vol, volPrev) });
 
   const skin = within(data.skinLogs, weekStart);
   const skinPrev = within(data.skinLogs, prev);
   for (const [key, label] of [
-    ["redness", "Redness"],
-    ["acne", "Acne"],
-    ["dryness", "Dryness"],
+    ["redness", "Rodnad"],
+    ["acne", "Akne"],
+    ["dryness", "Torrhet"],
   ] as const) {
     const a = avg(skin.map((l) => l[key]));
     const b = avg(skinPrev.map((l) => l[key]));
@@ -78,7 +78,7 @@ export function weekReview(data: Dataset, weekStart: string) {
   }
 
   const groomed = (start: string) => data.groomingTasks.reduce((n, t) => n + t.history.filter((d) => d >= start && d <= addDays(start, 6)).length, 0);
-  rows.push({ label: "Grooming logged", current: String(groomed(weekStart)), previous: String(groomed(prev)) });
+  rows.push({ label: "Loggad skötsel", current: String(groomed(weekStart)), previous: String(groomed(prev)) });
 
   const milestones = data.goals.flatMap((g) => g.milestones.filter((m) => m.done && m.doneOn && m.doneOn >= weekStart && m.doneOn <= end).map((m) => ({ goal: g.title, text: m.text })));
   const photos = within(data.photos.filter((p) => p.kind === "progress"), weekStart);
@@ -124,12 +124,12 @@ export function buildPlan(data: Dataset, weekStart: string, active: Experiment |
   for (const t of data.groomingTasks) {
     const s = groomingStatus(t, data.today);
     if (!s.next) {
-      add(0, `groom:${t.id}`, `${t.name}: log it when you next do it`, "No history yet, so FORM cannot tell when it is due");
+      add(0, `groom:${t.id}`, `${t.name}: logga nästa gång`, "Ingen historik än, så FORM vet inte när det är dags");
       continue;
     }
     let due = s.next < weekStart ? weekStart : s.next;
     while (due <= addDays(weekStart, 6)) {
-      add(diffDays(due, weekStart), `groom:${t.id}`, t.name, `Every ${plural(t.intervalDays, "day")}, last done ${fmt(s.last!)}`);
+      add(diffDays(due, weekStart), `groom:${t.id}`, t.name, `${intervalLabel(t.intervalDays)}, senast ${fmt(s.last!)}`);
       due = addDays(due, Math.max(1, t.intervalDays));
     }
   }
@@ -142,23 +142,23 @@ export function buildPlan(data: Dataset, weekStart: string, active: Experiment |
       if (!need.A && !need.B) break;
       if (!need[arm]) arm = arm === "A" ? "B" : "A";
       const count = armKey(active.hair.arms[arm]).split("+").length;
-      add(day, "experiment", `Experiment: style with version ${arm}, rate at 0, 4 and 8 h`, `${active.title} (${plural(count, "product")} in ${arm})`);
+      add(day, "experiment", `Experiment: styla med version ${arm}, betygsätt efter 0, 4 och 8 h`, `${active.title} (${plural(count, "produkt", "produkter")} i ${arm})`);
       need[arm]--;
       arm = arm === "A" ? "B" : "A";
     }
   } else if (active?.habit) {
-    add(0, "experiment", `Experiment: ${active.habit.after}`, "Tick steps only when you actually do them");
+    add(0, "experiment", `Experiment: ${active.habit.after}`, "Bocka bara av steg när du faktiskt gör dem");
   } else if (recommendation?.type === "baseline") {
     const name = data.hairRoutines.find((r) => r.id === recommendation.routineId)?.name;
-    for (const day of [0, 2, 4]) add(day, "baseline", `Hair trial: ${name}`, "Builds the baseline needed before testing a change");
+    for (const day of [0, 2, 4]) add(day, "baseline", `Hårtest: ${name}`, "Bygger det utgångsläge som krävs innan en ändring testas");
   }
 
   const tracksSkin = data.skinLogs.length > 0 || data.products.some((p) => p.category === "Skincare") || data.goals.some((g) => g.area === "Skin" && g.status === "active");
-  if (tracksSkin) for (const day of [1, 3, 6]) add(day, "skin", "Skin entry", "Three entries a week make changes comparable");
+  if (tracksSkin) for (const day of [1, 3, 6]) add(day, "skin", "Hudanteckning", "Tre anteckningar i veckan gör förändringar jämförbara");
 
   const lastPhoto = data.photos.filter((p) => p.kind === "progress").map((p) => p.date).sort().pop();
   if (!lastPhoto || diffDays(weekStart, lastPhoto) >= 8) {
-    add(6, "photo", "Progress photo, same light and angle", lastPhoto ? `Last one was ${fmt(lastPhoto)}` : "None yet, so there is nothing to compare against");
+    add(6, "photo", "Framstegsfoto, samma ljus och vinkel", lastPhoto ? `Det senaste togs ${fmt(lastPhoto)}` : "Inget foto än, så det finns inget att jämföra med");
   }
 
   // One focus: a whole routine if one is slipping, otherwise the most missed step.
@@ -166,9 +166,9 @@ export function buildPlan(data: Dataset, weekStart: string, active: Experiment |
   const weak = weakRoutine(stats);
   const step = weak ? undefined : forgottenSteps(stats)[0];
   const focus = weak
-    ? { routine: weak.routine, text: `Focus: ${weak.routine.name} routine`, reason: `${Math.round((weak.stepsDone / weak.stepsTotal) * 100)}% of its steps ticked recently` }
+    ? { routine: weak.routine, text: `Fokus: ${weak.routine.name}`, reason: `${Math.round((weak.stepsDone / weak.stepsTotal) * 100)} % av stegen avbockade på sistone` }
     : step
-      ? { routine: step.routine, text: `Focus: ${step.step.title} (${step.routine.name})`, reason: `Ticked ${step.done} of ${step.days} days recently` }
+      ? { routine: step.routine, text: `Fokus: ${step.step.title} (${step.routine.name})`, reason: `Avbockat ${step.done} av ${step.days} dagar på sistone` }
       : null;
   if (focus && active?.habit?.routineId !== focus.routine.id) {
     days.forEach((d, i) => {
@@ -177,7 +177,7 @@ export function buildPlan(data: Dataset, weekStart: string, active: Experiment |
   }
 
   const goals = data.goals.filter((g) => g.status === "active" && g.milestones.some((m) => !m.done)).slice(0, 2);
-  for (const g of goals) add(0, `goal:${g.id}`, `Goal step: ${g.milestones.find((m) => !m.done)!.text}`, g.title);
+  for (const g of goals) add(0, `goal:${g.id}`, `Delmål: ${g.milestones.find((m) => !m.done)!.text}`, g.title);
 
   return days;
 }

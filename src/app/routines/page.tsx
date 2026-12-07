@@ -30,7 +30,7 @@ export default function RoutinesPage() {
   };
 
   const addStep = (r: Routine) => {
-    const step: RoutineStep = { id: uid(), title: "New step", detail: "", durationMin: 2 };
+    const step: RoutineStep = { id: uid(), title: "Nytt steg", detail: "", durationMin: 2 };
     save(r, { steps: [...r.steps, step] });
     setOpenStep(step.id);
   };
@@ -38,18 +38,18 @@ export default function RoutinesPage() {
   const addRoutine = () => {
     void put<Routine>("routines", {
       id: uid(),
-      name: "New routine",
+      name: "Ny rutin",
       time: "18:00",
       days: [0, 1, 2, 3, 4, 5, 6],
       enabled: true,
       steps: [],
       createdAt: Date.now(),
     });
-    toast("Routine added");
+    toast("Rutinen är tillagd");
   };
 
   const deleteRoutine = async (r: Routine) => {
-    if (await confirmAction({ title: `Delete ${r.name}?`, body: "The routine and its steps are removed. Past completion history is kept.", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: `Ta bort ${r.name}?`, body: "Rutinen och dess steg tas bort. Historiken över avbockade dagar finns kvar.", confirmLabel: "Ta bort", danger: true })) {
       void remove("routines", r.id);
     }
   };
@@ -57,18 +57,18 @@ export default function RoutinesPage() {
   return (
     <>
       <PageHeader
-        title="Routines"
+        title="Rutiner"
         back={
           <Link href="/" className="-ml-1 mb-4 inline-flex items-center gap-1 text-[14px] text-muted">
             <Icon name="chevronLeft" size={16} />
-            Today
+            I dag
           </Link>
         }
-        action={<AddButton label="Routine" onClick={addRoutine} />}
+        action={<AddButton label="Rutin" onClick={addRoutine} />}
       />
 
       {sorted.length === 0 && (
-        <EmptyState art="checklist" title="No routines" action={<AddButton label="Routine" onClick={addRoutine} />} />
+        <EmptyState art="checklist" title="Inga rutiner" action={<AddButton label="Rutin" onClick={addRoutine} />} />
       )}
 
       {sorted.map((r) => {
@@ -76,12 +76,12 @@ export default function RoutinesPage() {
         return (
           <Section key={r.id}>
             <div className="mb-3 grid grid-cols-[1fr_auto] gap-2">
-              <TextInput aria-label="Routine name" value={r.name} onChange={(e) => save(r, { name: e.target.value })} className="font-semibold" />
-              <input aria-label={`${r.name} time`} type="time" value={r.time} onChange={(e) => e.target.value && save(r, { time: e.target.value })} className={`${inputClass} num w-[7.5rem]`} />
+              <TextInput aria-label="Rutinens namn" value={r.name} onChange={(e) => save(r, { name: e.target.value })} className="font-semibold" />
+              <input aria-label={`Tid för ${r.name}`} type="time" value={r.time} onChange={(e) => e.target.value && save(r, { time: e.target.value })} className={`${inputClass} num w-[7.5rem]`} />
             </div>
 
             <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="flex gap-1" role="group" aria-label="Scheduled days">
+              <div className="flex gap-1" role="group" aria-label="Schemalagda dagar">
                 {WEEKDAYS.map((w, i) => {
                   const on = r.days.includes(i);
                   return (
@@ -99,8 +99,8 @@ export default function RoutinesPage() {
                 })}
               </div>
               <div className="flex items-center gap-2 text-[13px] text-muted">
-                Active
-                <Toggle checked={r.enabled} onChange={(v) => save(r, { enabled: v })} label={`${r.name} active`} />
+                Aktiv
+                <Toggle checked={r.enabled} onChange={(v) => save(r, { enabled: v })} label={`${r.name} aktiv`} />
               </div>
             </div>
 
@@ -113,23 +113,23 @@ export default function RoutinesPage() {
                       <div className="flex items-center gap-1 py-1.5 pl-3.5 pr-1.5">
                         <span className="num w-5 text-[12px] text-faint">{i + 1}</span>
                         <button type="button" aria-expanded={open} onClick={() => setOpenStep(open ? null : s.id)} className="min-w-0 flex-1 py-1.5 text-left">
-                          <div className="truncate font-medium">{s.title || "Untitled step"}</div>
+                          <div className="truncate font-medium">{s.title || "Namnlöst steg"}</div>
                           <div className="truncate text-[13px] text-muted">{[s.quantity, `${s.durationMin} min`].filter(Boolean).join(" · ")}</div>
                         </button>
-                        <IconButton icon="up" label="Move up" disabled={i === 0} onClick={() => move(r, i, -1)} />
-                        <IconButton icon="down" label="Move down" disabled={i === r.steps.length - 1} onClick={() => move(r, i, 1)} />
+                        <IconButton icon="up" label="Flytta upp" disabled={i === 0} onClick={() => move(r, i, -1)} />
+                        <IconButton icon="down" label="Flytta ned" disabled={i === r.steps.length - 1} onClick={() => move(r, i, 1)} />
                       </div>
                       {open && (
                         <div className="border-t border-line bg-bg/50 px-3.5 pt-4 pb-3">
-                          <Field label="Title">
+                          <Field label="Rubrik">
                             <TextInput value={s.title} onChange={(e) => saveStep(r, s.id, { title: e.target.value })} />
                           </Field>
-                          <Field label="Instructions">
-                            <TextArea rows={4} value={s.detail} onChange={(e) => saveStep(r, s.id, { detail: e.target.value })} placeholder="How to do this step" />
+                          <Field label="Instruktioner">
+                            <TextArea rows={4} value={s.detail} onChange={(e) => saveStep(r, s.id, { detail: e.target.value })} placeholder="Så gör du steget" />
                           </Field>
-                          <Field label="Product">
+                          <Field label="Produkt">
                             <Select value={s.productId ?? ""} onChange={(e) => saveStep(r, s.id, { productId: e.target.value || undefined })}>
-                              <option value="">None</option>
+                              <option value="">Ingen</option>
                               {products.map((p) => (
                                 <option key={p.id} value={p.id}>
                                   {[p.brand, p.name].filter(Boolean).join(" ")}
@@ -138,10 +138,10 @@ export default function RoutinesPage() {
                             </Select>
                           </Field>
                           <div className="grid grid-cols-[1fr_7rem] gap-2">
-                            <Field label="Quantity">
-                              <TextInput value={s.quantity ?? ""} onChange={(e) => saveStep(r, s.id, { quantity: e.target.value })} placeholder="e.g. Pea-sized amount" />
+                            <Field label="Mängd">
+                              <TextInput value={s.quantity ?? ""} onChange={(e) => saveStep(r, s.id, { quantity: e.target.value })} placeholder="t.ex. en ärtstor klick" />
                             </Field>
-                            <Field label="Minutes">
+                            <Field label="Minuter">
                               <TextInput
                                 type="number"
                                 inputMode="numeric"
@@ -154,7 +154,7 @@ export default function RoutinesPage() {
                             </Field>
                           </div>
                           <Button variant="danger" size="sm" onClick={() => save(r, { steps: r.steps.filter((x) => x.id !== s.id) })}>
-                            Remove step
+                            Ta bort steget
                           </Button>
                         </div>
                       )}
@@ -166,22 +166,22 @@ export default function RoutinesPage() {
 
             <div className="mt-3 flex items-center justify-between">
               <span className="text-[13px] text-muted">
-                {r.steps.length} {r.steps.length === 1 ? "step" : "steps"} · {minutes} min
+                {r.steps.length} steg · {minutes} min
               </span>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={() => deleteRoutine(r)}>
-                  Delete routine
+                  Ta bort rutin
                 </Button>
                 <Button size="sm" onClick={() => addStep(r)}>
                   <Icon name="plus" size={15} />
-                  Step
+                  Steg
                 </Button>
               </div>
             </div>
           </Section>
         );
       })}
-      <p className="text-[12px] text-faint">Changes save as you type.</p>
+      <p className="text-[12px] text-faint">Ändringar sparas medan du skriver.</p>
     </>
   );
 }

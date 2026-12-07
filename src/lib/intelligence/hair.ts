@@ -14,7 +14,7 @@ export function lateCheckpoint(logs: HairLog[]): "h8" | "h4" {
 }
 
 function longevity(data: Dataset, metric: "volume" | "hold"): Finding {
-  const question = metric === "volume" ? "Which hair routine keeps volume longest?" : "Which hair routine keeps its hold longest?";
+  const question = metric === "volume" ? "Vilken hårrutin behåller volymen längst?" : "Vilken hårrutin behåller stadgan längst?";
   const base = { id: `hair-${metric}`, area: "hair" as const, question };
 
   const groups = data.hairRoutines.map((r) => {
@@ -29,19 +29,19 @@ function longevity(data: Dataset, metric: "volume" | "hold"): Finding {
     .sort((a, b) => mean(b.end) - mean(a.end))
     .map((g) => ({
       label: g.r.name,
-      value: g.end.length >= MIN_GROUP ? `${fix(mean(g.end))} at 8 h` : `${g.end.length} of ${MIN_GROUP} trials`,
+      value: g.end.length >= MIN_GROUP ? `${fix(mean(g.end))} efter 8 h` : `${g.end.length} av ${MIN_GROUP} test`,
       note:
         g.end.length >= MIN_GROUP
-          ? `${plural(g.end.length, "trial")}${g.drop === null ? "" : `, ${g.drop >= 0 ? "+" : ""}${fix(g.drop)} from 0 h`}`
-          : "needs more 8 h ratings",
+          ? `${g.end.length} test${g.drop === null ? "" : `, ${g.drop >= 0 ? "+" : ""}${fix(g.drop)} sedan 0 h`}`
+          : "fler betyg efter 8 h behövs",
     }));
 
   if (ready.length < 2) {
     return {
       ...base,
       status: "insufficient",
-      headline: "Not enough data to compare routines",
-      detail: `At least two routines need ${MIN_GROUP} trials each with an 8 hour rating. ${plural(ready.length, "routine")} ${ready.length === 1 ? "has" : "have"} that now.`,
+      headline: "För lite data för att jämföra rutiner",
+      detail: `Minst två rutiner behöver ${MIN_GROUP} test vardera med betyg efter 8 timmar. Just nu har ${plural(ready.length, "rutin", "rutiner")} det.`,
       rows,
       caveats: [],
     };
@@ -50,18 +50,18 @@ function longevity(data: Dataset, metric: "volume" | "hold"): Finding {
   const [first, second] = ready;
   const c = compare(second.end, first.end)!;
   const caveats = [NOT_CAUSE];
-  if (ready.some((g) => new Set(g.trials.map(setKey)).size > 1)) caveats.push("Some routines were not used with the same products every time.");
+  if (ready.some((g) => new Set(g.trials.map(setKey)).size > 1)) caveats.push("Vissa rutiner har inte använts med samma produkter varje gång.");
   const washMix = new Set(ready.flatMap((g) => g.trials.map((l) => l.washed)).filter((w) => w !== undefined));
-  if (washMix.size > 1) caveats.push("Trials include both washed and unwashed days, which can affect results.");
+  if (washMix.size > 1) caveats.push("Testen omfattar både tvättat och otvättat hår, vilket kan påverka resultatet.");
 
   return {
     ...base,
     status: c.clear ? "finding" : "no-difference",
-    headline: c.clear ? `${first.r.name} has had the most ${metric} at 8 hours` : `No clear leader for ${metric} yet`,
+    headline: c.clear ? `${first.r.name} har haft ${metric === "volume" ? "mest volym" : "bäst stadga"} efter 8 timmar` : `Ingen rutin leder tydligt för ${metric === "volume" ? "volym" : "stadga"} än`,
     detail: c.clear
-      ? `Average ${fix(c.b)} out of 5, against ${fix(c.a)} for ${second.r.name}, the next best.`
-      : `${first.r.name} (${fix(c.b)}) and ${second.r.name} (${fix(c.a)}) are too close, or vary too much between trials, to separate.`,
-    evidence: { kind: "correlation", strength: c.strength, basis: `${first.end.length} and ${second.end.length} trials` },
+      ? `I snitt ${fix(c.b)} av 5, mot ${fix(c.a)} för ${second.r.name}, den näst bästa.`
+      : `${first.r.name} (${fix(c.b)}) och ${second.r.name} (${fix(c.a)}) ligger för nära, eller varierar för mycket mellan testen, för att kunna skiljas åt.`,
+    evidence: { kind: "correlation", strength: c.strength, basis: `${first.end.length} och ${second.end.length} test` },
     rows,
     caveats,
   };
@@ -119,12 +119,12 @@ export function productSignals(data: Dataset) {
 }
 
 function productCorrelations(data: Dataset): Finding[] {
-  const question = "Which products go with greasy or flat hair?";
+  const question = "Vilka produkter hänger ihop med flottigt eller platt hår?";
   const { checkpoint, total, signals, tested, untestable } = productSignals(data);
   const hours = checkpoint === "h8" ? "8" : "4";
   const names = (ids: string[]) => ids.map((id) => productName(data.products, id)).join(" + ");
   const notAssessed = untestable.length
-    ? [`Not yet comparable (needs ${MIN_GROUP} trials with and ${MIN_GROUP} without): ${untestable.map(names).join(", ")}.`]
+    ? [`Går inte att jämföra än (kräver ${MIN_GROUP} test med och ${MIN_GROUP} utan): ${untestable.map(names).join(", ")}.`]
     : [];
 
   if (!tested.length) {
@@ -134,8 +134,8 @@ function productCorrelations(data: Dataset): Finding[] {
         area: "hair",
         question,
         status: "insufficient",
-        headline: "Not enough data to compare products",
-        detail: `A product needs ${MIN_GROUP} trials with it and ${MIN_GROUP} without it, each rated at 4 or 8 hours. You have ${plural(total, "rated trial")}.`,
+        headline: "För lite data för att jämföra produkter",
+        detail: `En produkt behöver ${MIN_GROUP} test med och ${MIN_GROUP} utan, alla betygsatta efter 4 eller 8 timmar. Du har ${plural(total, "betygsatt test", "betygsatta test")}.`,
         caveats: notAssessed,
       },
     ];
@@ -147,9 +147,9 @@ function productCorrelations(data: Dataset): Finding[] {
         area: "hair",
         question,
         status: "no-difference",
-        headline: "No product stands out for greasy or flat hair",
-        detail: `Checked ${plural(tested.length, "product or group", "products or groups")} against ratings at ${hours} hours.`,
-        evidence: { kind: "correlation", basis: plural(total, "rated trial") },
+        headline: "Ingen produkt utmärker sig för flottigt eller platt hår",
+        detail: `Kontrollerade ${plural(tested.length, "produkt eller grupp", "produkter eller grupper")} mot betygen efter ${hours} timmar.`,
+        evidence: { kind: "correlation", basis: plural(total, "betygsatt test", "betygsatta test") },
         caveats: notAssessed,
       },
     ];
@@ -159,19 +159,19 @@ function productCorrelations(data: Dataset): Finding[] {
     area: "hair" as const,
     question,
     status: "finding" as const,
-    headline: `${names(s.productIds)} goes with ${s.metric === "oiliness" ? "greasier" : "flatter"} hair`,
-    detail: `${s.metric === "oiliness" ? "Oiliness" : "Volume"} at ${hours} hours averaged ${fix(s.withMean)} with and ${fix(s.withoutMean)} without.`,
-    evidence: { kind: "correlation" as const, strength: s.strength, basis: `${s.nWith} trials with, ${s.nWithout} without` },
+    headline: `${names(s.productIds)} hänger ihop med ${s.metric === "oiliness" ? "flottigare" : "plattare"} hår`,
+    detail: `${s.metric === "oiliness" ? "Fettet" : "Volymen"} efter ${hours} timmar var i snitt ${fix(s.withMean)} med och ${fix(s.withoutMean)} utan.`,
+    evidence: { kind: "correlation" as const, strength: s.strength, basis: `${s.nWith} test med, ${s.nWithout} utan` },
     caveats: [
       NOT_CAUSE,
-      ...(s.productIds.length > 1 ? ["These were always used together, so their effects cannot be separated."] : []),
-      ...(tested.length > 2 ? ["With several products checked at once, some gaps can appear by chance."] : []),
+      ...(s.productIds.length > 1 ? ["De har alltid använts tillsammans, så deras effekter går inte att skilja åt."] : []),
+      ...(tested.length > 2 ? ["När flera produkter kontrolleras samtidigt kan vissa skillnader uppstå av en slump."] : []),
     ],
   }));
 }
 
 function combinations(data: Dataset): Finding {
-  const base = { id: "hair-combos", area: "hair" as const, question: "Which product combination do you rate highest?" };
+  const base = { id: "hair-combos", area: "hair" as const, question: "Vilken produktkombination betygsätter du högst?" };
   const groups = new Map<string, HairLog[]>();
   for (const l of data.hairLogs) {
     if (!l.rating || !l.products.length) continue;
@@ -182,13 +182,13 @@ function combinations(data: Dataset): Finding {
     .map(([key, logs]) => ({ names: key.split("+").map((id) => productName(data.products, id)).join(" + "), ratings: logs.map((l) => l.rating) }))
     .sort((a, b) => mean(b.ratings) - mean(a.ratings));
 
-  const rows = ready.slice(0, 4).map((g) => ({ label: g.names, value: `${fix(mean(g.ratings))} / 5`, note: plural(g.ratings.length, "trial") }));
+  const rows = ready.slice(0, 4).map((g) => ({ label: g.names, value: `${fix(mean(g.ratings))} / 5`, note: `${g.ratings.length} test` }));
   if (ready.length < 2) {
     return {
       ...base,
       status: "insufficient",
-      headline: "Not enough data to rank combinations",
-      detail: `At least two combinations need ${MIN_GROUP} trials each with an overall rating.`,
+      headline: "För lite data för att rangordna kombinationer",
+      detail: `Minst två kombinationer behöver ${MIN_GROUP} test vardera med helhetsbetyg.`,
       rows,
       caveats: [],
     };
@@ -197,8 +197,8 @@ function combinations(data: Dataset): Finding {
   return {
     ...base,
     status: c.clear ? "finding" : "no-difference",
-    headline: c.clear ? `You rate ${ready[0].names} highest` : "Your top combinations rate about the same",
-    evidence: { kind: "correlation", strength: c.strength, basis: `${ready[0].ratings.length} and ${ready[1].ratings.length} trials` },
+    headline: c.clear ? `Du betygsätter ${ready[0].names} högst` : "Dina bästa kombinationer får ungefär samma betyg",
+    evidence: { kind: "correlation", strength: c.strength, basis: `${ready[0].ratings.length} och ${ready[1].ratings.length} test` },
     rows,
     caveats: [NOT_CAUSE],
   };

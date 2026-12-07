@@ -7,8 +7,8 @@ import { applyChange, dismiss } from "@/lib/intelligence/actions";
 import type { Proposal } from "@/lib/intelligence/changes";
 import type { Dataset, Finding } from "@/lib/intelligence/core";
 
-const KIND = { record: "Your record", correlation: "Correlation", experiment: "Experiment" };
-const STRENGTH = { early: "early signal", moderate: "moderate sample", stronger: "larger sample" };
+const KIND = { record: "Din historik", correlation: "Samband", experiment: "Experiment" };
+const STRENGTH = { early: "tidig signal", moderate: "måttligt underlag", stronger: "större underlag" };
 
 export function FindingCard({ finding: f }: { finding: Finding }) {
   const [open, setOpen] = useState(false);
@@ -43,7 +43,7 @@ export function FindingCard({ finding: f }: { finding: Finding }) {
       {f.caveats.length > 0 && (
         <div className="mt-2">
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-[12px] text-faint">
-            What this does not tell you
+            Det här säger inte
             <Icon name="chevronDown" size={13} className={`transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
           {open && (
@@ -62,9 +62,9 @@ export function FindingCard({ finding: f }: { finding: Finding }) {
 export function BeforeAfter({ before, after }: { before: string; after: string }) {
   return (
     <dl className="mt-2.5 grid grid-cols-[3.5rem_1fr] gap-x-2 gap-y-1 border-y border-line py-2 text-[13px]">
-      <dt className="text-faint">Now</dt>
+      <dt className="text-faint">Nu</dt>
       <dd className="text-muted">{before}</dd>
-      <dt className="text-faint">After</dt>
+      <dt className="text-faint">Efter</dt>
       <dd>{after}</dd>
     </dl>
   );
@@ -75,7 +75,7 @@ export function ProposalCard({ proposal: p, data, dismissed }: { proposal: Propo
   const approve = async () => {
     setBusy(true);
     const id = await applyChange(data, p.change, p.title);
-    toast(id ? "Change applied" : "This no longer applies");
+    toast(id ? "Ändringen är gjord" : "Förslaget gäller inte längre");
     setBusy(false);
   };
   return (
@@ -85,10 +85,10 @@ export function ProposalCard({ proposal: p, data, dismissed }: { proposal: Propo
       <BeforeAfter before={p.before} after={p.after} />
       <div className="mt-3 flex gap-2">
         <Button size="sm" variant="primary" disabled={busy} onClick={approve}>
-          Approve change
+          Godkänn ändring
         </Button>
         <Button size="sm" onClick={() => void dismiss(dismissed, p.key)}>
-          Dismiss
+          Avfärda
         </Button>
       </div>
     </article>

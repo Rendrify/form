@@ -86,9 +86,9 @@ const longevityLogs = () => [
 test("names the routine that keeps volume longest, labelled as correlation", () => {
   const f = hairFindings(dataset({ hairLogs: longevityLogs() }))[0];
   assert.equal(f.status, "finding");
-  assert.match(f.headline, /Matte texture/);
+  assert.match(f.headline, /Matt textur/);
   assert.equal(f.evidence!.kind, "correlation");
-  assert.match(f.caveats[0], /does not show that one caused/);
+  assert.match(f.caveats[0], /visar inte att det ena orsakade/);
 });
 
 test("flags a product that goes with greasy hair, grouping inseparable ones", () => {
@@ -116,7 +116,7 @@ test("compares skin before and after a product, and refuses without a baseline",
   const logs = [skin(20, 4), skin(18, 3), skin(16, 4), skin(10, 1, true), skin(8, 2, true), skin(6, 1, true)];
   const f = skinFindings(dataset({ products, skinLogs: logs }))[0];
   assert.equal(f.status, "finding");
-  assert.match(f.headline, /Redness lower since Cream/);
+  assert.match(f.headline, /Rodnad lägre sedan Cream/);
   assert.equal(f.evidence!.kind, "correlation");
 });
 
@@ -129,7 +129,7 @@ test("finds the forgotten step, ignoring days before first use and newly added s
   assert.equal(stats.days, 10);
   assert.equal(stats.steps.find((s) => s.step.id === "new")!.days, 0);
   const steps = habitFindings(data).find((f) => f.id === "routine-steps")!;
-  assert.match(steps.headline, /Define/);
+  assert.match(steps.headline, /Forma/);
 });
 
 test("recommends one experiment at a time and does not repeat or override", () => {
@@ -138,7 +138,7 @@ test("recommends one experiment at a time and does not repeat or override", () =
   const first = recommend(data, [], []);
   assert.equal(first?.type, "experiment");
   const draft = first!.type === "experiment" ? first!.draft : null!;
-  assert.equal(draft.title, "Try Evening at 23:30");
+  assert.equal(draft.title, "Testa Kväll kl. 23:30");
   // The only routine edit is its time; steps are never reshuffled.
   assert.equal(draft.habit!.change.kind, "routine-time");
   assert.equal(recommend(data, [{ ...draft, id: "e", status: "active", startDate: TODAY }], []), null);
@@ -215,7 +215,7 @@ test("suggests a later time only when ticks are consistently late", () => {
     return { ...c, updatedAt: new Date(y, m - 1, d, 10, 46).getTime() }; // 16 min of steps, so started ~10:30
   });
   const [p] = timeProposals(dataset({ completions }));
-  assert.equal(p.title, "Move Morning to 10:30");
+  assert.equal(p.title, "Flytta Morgon till 10:30");
   assert.deepEqual(timeProposals(dataset({ completions: completions.slice(0, 4) })), []);
 });
 

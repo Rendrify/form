@@ -19,7 +19,7 @@ export default function GroomingPage() {
   if (!tasks) {
     return (
       <>
-        <PageHeader title="Grooming" />
+        <PageHeader title="Skötsel" />
         <Loading />
       </>
     );
@@ -30,9 +30,9 @@ export default function GroomingPage() {
     .sort((a, b) => (a.s.daysLeft ?? 9999) - (b.s.daysLeft ?? 9999) || a.t.createdAt - b.t.createdAt);
 
   const markDone = (t: GroomingTask) => {
-    if (t.history.includes(today)) return toast("Already logged today");
+    if (t.history.includes(today)) return toast("Redan loggad i dag");
     void put<GroomingTask>("groomingTasks", { ...t, history: [...t.history, today].sort() });
-    toast(`${t.name} logged`);
+    toast(`${t.name} loggad`);
   };
 
   // Project each started task forward to list what falls due in the next two weeks.
@@ -47,10 +47,10 @@ export default function GroomingPage() {
 
   return (
     <>
-      <PageHeader title="Grooming" action={<AddButton label="Add" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
+      <PageHeader title="Skötsel" action={<AddButton label="Lägg till" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
 
       {rows.length === 0 ? (
-        <EmptyState art="scissors" title="No schedules" action={<AddButton label="Add schedule" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
+        <EmptyState art="scissors" title="Inga scheman" action={<AddButton label="Lägg till schema" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
       ) : (
         <Section>
           <Group>
@@ -70,7 +70,7 @@ export default function GroomingPage() {
                       <span className="block text-[12px] text-faint">{intervalLabel(t.intervalDays)}</span>
                     </span>
                   </button>
-                  <CheckBox round checked={t.history.includes(today)} onChange={() => markDone(t)} label={`${t.name} done`} />
+                  <CheckBox round checked={t.history.includes(today)} onChange={() => markDone(t)} label={`${t.name} klar`} />
                 </div>
               );
             })}
@@ -79,7 +79,7 @@ export default function GroomingPage() {
       )}
 
       {upcoming.length > 0 && (
-        <Section title="Next 14 days">
+        <Section title="Kommande 14 dagar">
           <Group>
             {upcoming.map((u) => (
               <div key={u.date} className="flex items-baseline gap-4 px-3.5 py-2.5">
@@ -102,21 +102,21 @@ function TaskSheet({ initial, isNew, today, onClose }: { initial: GroomingTask; 
   const set = (patch: Partial<GroomingTask>) => setT((c) => ({ ...c, ...patch }));
 
   const save = async () => {
-    if (!t.name.trim()) return toast("Give the schedule a name");
+    if (!t.name.trim()) return toast("Ge schemat ett namn");
     await put<GroomingTask>("groomingTasks", { ...t, name: t.name.trim(), intervalDays: Math.max(1, t.intervalDays) });
-    toast(isNew ? "Schedule added" : "Saved");
+    toast(isNew ? "Schemat är tillagt" : "Sparat");
     onClose();
   };
 
   const del = async () => {
-    if (await confirmAction({ title: `Delete ${t.name}?`, body: "The schedule and its history are removed.", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: `Ta bort ${t.name}?`, body: "Schemat och dess historik tas bort.", confirmLabel: "Ta bort", danger: true })) {
       await remove("groomingTasks", t.id);
       onClose();
     }
   };
 
   const addPast = () => {
-    if (!pastDate || pastDate > today) return toast("Pick today or an earlier date");
+    if (!pastDate || pastDate > today) return toast("Välj i dag eller ett tidigare datum");
     if (!t.history.includes(pastDate)) set({ history: [...t.history, pastDate].sort() });
     setPastDate("");
   };
@@ -125,27 +125,27 @@ function TaskSheet({ initial, isNew, today, onClose }: { initial: GroomingTask; 
     <Sheet
       open
       onClose={onClose}
-      title={isNew ? "New schedule" : t.name}
+      title={isNew ? "Nytt schema" : t.name}
       footer={
         <>
           {!isNew && (
             <Button variant="danger" onClick={del}>
-              Delete
+              Ta bort
             </Button>
           )}
           <Button variant="primary" block onClick={save}>
-            Save
+            Spara
           </Button>
         </>
       }
     >
-      <Field label="Name">
-        <TextInput value={t.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Beard trim" />
+      <Field label="Namn">
+        <TextInput value={t.name} onChange={(e) => set({ name: e.target.value })} placeholder="t.ex. trimma skägget" />
       </Field>
-      <Field label="Repeat every" hint={intervalLabel(Math.max(1, t.intervalDays))}>
+      <Field label="Upprepa var" hint={intervalLabel(Math.max(1, t.intervalDays))}>
         <div className="flex items-center gap-2">
           <TextInput type="number" inputMode="numeric" min={1} max={365} value={t.intervalDays || ""} onChange={(e) => set({ intervalDays: Math.min(365, Number(e.target.value) || 0) })} className="num w-24" />
-          <span className="text-muted">days</span>
+          <span className="text-muted">dagar</span>
           <div className="ml-auto flex gap-1">
             {[1, 2, 7, 14, 28].map((n) => (
               <Button key={n} size="sm" variant={t.intervalDays === n ? "primary" : "secondary"} onClick={() => set({ intervalDays: n })}>
@@ -155,23 +155,23 @@ function TaskSheet({ initial, isNew, today, onClose }: { initial: GroomingTask; 
           </div>
         </div>
       </Field>
-      <Field label="Notes">
-        <TextArea value={t.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Barber, settings, technique" />
+      <Field label="Anteckningar">
+        <TextArea value={t.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Frisör, inställningar, teknik" />
       </Field>
 
-      <div className="mb-1.5 text-[13px] font-medium text-muted">History</div>
+      <div className="mb-1.5 text-[13px] font-medium text-muted">Historik</div>
       <div className="mb-3 flex gap-2">
-        <input type="date" aria-label="Past date" max={today} value={pastDate} onChange={(e) => setPastDate(e.target.value)} className={`${inputClass} num`} />
-        <Button onClick={addPast}>Log date</Button>
+        <input type="date" aria-label="Tidigare datum" max={today} value={pastDate} onChange={(e) => setPastDate(e.target.value)} className={`${inputClass} num`} />
+        <Button onClick={addPast}>Logga datum</Button>
       </div>
       {t.history.length === 0 ? (
-        <p className="text-[13px] text-faint">Nothing logged yet.</p>
+        <p className="text-[13px] text-faint">Inget loggat än.</p>
       ) : (
         <Group>
           {[...t.history].reverse().slice(0, 30).map((d) => (
             <div key={d} className="flex items-center justify-between py-1 pl-3.5 pr-1.5">
               <span className="text-[14px]">{fmt(d, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</span>
-              <IconButton icon="close" label={`Remove ${d}`} onClick={() => set({ history: t.history.filter((x) => x !== d) })} />
+              <IconButton icon="close" label={`Ta bort ${d}`} onClick={() => set({ history: t.history.filter((x) => x !== d) })} />
             </div>
           ))}
         </Group>

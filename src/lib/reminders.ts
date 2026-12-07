@@ -63,7 +63,7 @@ export function useReminders() {
           if (routineDone(r, c) === r.steps.length) continue;
           if (once(`form-notified:${today}:${r.id}`)) {
             const total = r.steps.reduce((n, s) => n + s.durationMin, 0);
-            void notify(`${r.name} routine`, `${r.steps.length} steps, about ${total} min.`, `routine-${r.id}`);
+            void notify(r.name, `${r.steps.length} steg, ungefär ${total} min.`, `routine-${r.id}`);
           }
         }
       }
@@ -72,7 +72,7 @@ export function useReminders() {
         const due = tasks.filter((t) => isDue(groomingStatus(t, today)));
         if (due.length && once(`form-notified:${today}:grooming`)) {
           const body = due.map((t) => `${t.name}: ${groomingLabel(groomingStatus(t, today)).toLowerCase()}`).join("\n");
-          void notify("Grooming due", body, "grooming");
+          void notify("Dags för skötsel", body, "grooming");
         }
       }
     };
@@ -93,7 +93,7 @@ const ICS_DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 export function routinesToICS(routines: Routine[], dayStartHour: number): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const today = toISO(new Date());
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FORM//Routines//EN", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FORM//Rutiner//SV", "CALSCALE:GREGORIAN"];
   for (const r of routines) {
     if (!r.enabled || !r.days.length || !r.steps.length) continue;
     const mins = timeToMinutes(r.time);
@@ -113,10 +113,10 @@ export function routinesToICS(routines: Routine[], dayStartHour: number): string
       `DTSTART:${start}`,
       `DURATION:PT${duration}M`,
       `RRULE:FREQ=WEEKLY;BYDAY=${days}`,
-      `SUMMARY:FORM ${r.name} routine`,
+      `SUMMARY:FORM: ${r.name}`,
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${r.name} routine`,
+      `DESCRIPTION:${r.name}`,
       "TRIGGER:PT0M",
       "END:VALARM",
       "END:VEVENT",

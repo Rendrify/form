@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { PinSettings } from "@/components/PinSettings";
 import { Button, Field, Group, Loading, PageHeader, Section, Segmented, Select, Sheet, TextInput, Toggle, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
-import { pad } from "@/lib/dates";
+import { LOCALE, pad } from "@/lib/dates";
 import { clearStores, countRows, deleteEverything, exportAll, importAll, put, resetToDefaults, validateBackup, type StoreName } from "@/lib/db";
 import { formatBytes, saveFile } from "@/lib/files";
 import { saveSettings, useCollection, useSettings } from "@/lib/hooks";
@@ -56,7 +56,7 @@ export default function SettingsPage() {
   if (!routines) {
     return (
       <>
-        <PageHeader title="Settings" />
+        <PageHeader title="Inställningar" />
         <Loading />
       </>
     );
@@ -67,10 +67,10 @@ export default function SettingsPage() {
 
   const toggleReminders = async (on: boolean) => {
     if (!on) return update({ remindersEnabled: false });
-    if (!notificationsSupported()) return toast("Notifications are not available here");
+    if (!notificationsSupported()) return toast("Notiser går inte att använda här");
     const result = await Notification.requestPermission();
     setPermission(result);
-    if (result !== "granted") return toast("Notifications are blocked for FORM");
+    if (result !== "granted") return toast("Notiser är blockerade för FORM");
     update({ remindersEnabled: true });
   };
 
@@ -83,9 +83,9 @@ export default function SettingsPage() {
     setBusy(true);
     try {
       const backup = await exportAll(includePhotos);
-      await saveFile(`form-backup-${stamp()}${includePhotos ? "" : "-no-photos"}.json`, JSON.stringify(backup), "application/json");
+      await saveFile(`form-backup-${stamp()}${includePhotos ? "" : "-utan-foton"}.json`, JSON.stringify(backup), "application/json");
     } catch {
-      toast("Export failed");
+      toast("Exporten misslyckades");
     } finally {
       setBusy(false);
     }
@@ -95,74 +95,74 @@ export default function SettingsPage() {
     if (!file) return;
     try {
       const data: unknown = JSON.parse(await file.text());
-      if (!validateBackup(data)) return toast("This is not a FORM backup file");
-      const when = new Date(data.exportedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      if (!validateBackup(data)) return toast("Det här är ingen säkerhetskopia från FORM");
+      const when = new Date(data.exportedAt).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
       const ok = await confirmAction({
-        title: "Replace data on this device?",
-        body: `Everything currently in FORM is replaced by the backup from ${when}.${data.includesPhotos ? "" : " The backup has no photos, so photos on this device are kept."}`,
-        confirmLabel: "Replace",
+        title: "Ersätta datan på den här enheten?",
+        body: `Allt som finns i FORM ersätts av säkerhetskopian från ${when}.${data.includesPhotos ? "" : " Kopian saknar foton, så fotona på enheten behålls."}`,
+        confirmLabel: "Ersätt",
         danger: true,
       });
       if (!ok) return;
       await importAll(data);
       setRefresh((n) => n + 1);
-      toast("Backup restored");
+      toast("Säkerhetskopian är återställd");
     } catch {
-      toast("Could not read that file");
+      toast("Filen kunde inte läsas");
     }
   };
 
   const deletePhotos = async () => {
-    if (await confirmAction({ title: "Delete all photos?", body: "Every progress and reference photo is permanently removed from this device.", confirmLabel: "Delete photos", danger: true })) {
+    if (await confirmAction({ title: "Radera alla foton?", body: "Alla framstegsfoton och förebilder raderas permanent från den här enheten.", confirmLabel: "Radera foton", danger: true })) {
       await clearStores(["photos", "photoData"]);
       setRefresh((n) => n + 1);
-      toast("Photos deleted");
+      toast("Fotona är raderade");
     }
   };
 
   const deleteHistory = async () => {
-    if (await confirmAction({ title: "Delete logs and history?", body: "Routine completions, hair trials, skin entries, experiments, weekly plans and the change log are removed. Products, routines, schedules, goals and photos are kept.", confirmLabel: "Delete history", danger: true })) {
+    if (await confirmAction({ title: "Radera loggar och historik?", body: "Avbockade rutiner, hårtest, hudanteckningar, experiment, veckoplaner och ändringsloggen tas bort. Produkter, rutiner, scheman, mål och foton behålls.", confirmLabel: "Radera historik", danger: true })) {
       await clearStores(["completions", "hairLogs", "skinLogs", "experiments", "plans", "changes"]);
       setRefresh((n) => n + 1);
-      toast("History deleted");
+      toast("Historiken är raderad");
     }
   };
 
   const restoreDefaults = async () => {
-    if (await confirmAction({ title: "Reset to starter data?", body: "Everything is deleted, including photos, and the original products and routines are restored.", confirmLabel: "Reset", danger: true })) {
+    if (await confirmAction({ title: "Återställa till startdata?", body: "Allt raderas, även foton, och de ursprungliga produkterna och rutinerna kommer tillbaka.", confirmLabel: "Återställ", danger: true })) {
       await resetToDefaults();
       setRefresh((n) => n + 1);
-      toast("Starter data restored");
+      toast("Startdatan är återställd");
     }
   };
 
   const requestPersist = async () => {
     const ok = await navigator.storage?.persist?.();
     setRefresh((n) => n + 1);
-    toast(ok ? "Storage is protected" : "The browser did not grant it. Installing to the Home Screen usually does.");
+    toast(ok ? "Lagringen är skyddad" : "Webbläsaren gav inte skyddet. Det brukar hjälpa att lägga till appen på hemskärmen.");
   };
 
   const records = counts ? Object.entries(counts).reduce((n, [k, v]) => (k === "kv" || k === "photoData" ? n : n + v), 0) : 0;
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Inställningar" />
 
-      <Section title="Schedule">
+      <Section title="Schema">
         <Group>
           {sortedRoutines.map((r) => (
-            <Row key={r.id} title={`${r.name} routine`} body={`${r.steps.length} steps${r.enabled ? "" : " · inactive"}`}>
+            <Row key={r.id} title={r.name} body={`${r.steps.length} steg${r.enabled ? "" : " · inaktiv"}`}>
               <input
                 type="time"
-                aria-label={`${r.name} time`}
+                aria-label={`Tid för ${r.name}`}
                 value={r.time}
                 onChange={(e) => e.target.value && void put<Routine>("routines", { ...r, time: e.target.value })}
                 className={`${inputClass} num w-[7.5rem]`}
               />
             </Row>
           ))}
-          <Row title="Day ends at" body="Anything done before this hour counts towards the previous day, so a routine after midnight stays with the day it belongs to.">
-            <Select aria-label="Day ends at" value={settings.dayStartHour} onChange={(e) => update({ dayStartHour: Number(e.target.value) })} className="num w-[7.5rem]">
+          <Row title="Dygnet slutar" body="Det du gör före den här tiden räknas till föregående dag, så att en rutin efter midnatt hamnar på rätt dag.">
+            <Select aria-label="Dygnet slutar" value={settings.dayStartHour} onChange={(e) => update({ dayStartHour: Number(e.target.value) })} className="num w-[7.5rem]">
               {[0, 1, 2, 3, 4, 5, 6].map((h) => (
                 <option key={h} value={h}>
                   {pad(h)}:00
@@ -171,96 +171,96 @@ export default function SettingsPage() {
             </Select>
           </Row>
           <Link href="/routines" className="flex items-center justify-between px-3.5 py-3 active:bg-raised">
-            <span className="font-medium">Edit routines and steps</span>
+            <span className="font-medium">Redigera rutiner och steg</span>
             <Icon name="chevronRight" size={16} className="text-faint" />
           </Link>
           <Link href="/grooming" className="flex items-center justify-between px-3.5 py-3 active:bg-raised">
-            <span className="font-medium">Edit grooming schedules</span>
+            <span className="font-medium">Redigera skötselscheman</span>
             <Icon name="chevronRight" size={16} className="text-faint" />
           </Link>
         </Group>
       </Section>
 
-      <Section title="Reminders">
+      <Section title="Påminnelser">
         <Group>
           <Row
-            title="Notifications"
+            title="Notiser"
             body={
               permission === "unsupported"
-                ? "Not available in this browser. On iPhone, add FORM to the Home Screen first, then enable them here."
+                ? "Finns inte i den här webbläsaren. På iPhone: lägg först till FORM på hemskärmen och slå sedan på dem här."
                 : permission === "denied"
-                  ? "Blocked. Allow notifications for FORM in your device settings."
-                  : "Sent while FORM is open or recently in the background."
+                  ? "Blockerade. Tillåt notiser för FORM i enhetens inställningar."
+                  : "Skickas när FORM är öppet eller nyligen legat i bakgrunden."
             }
           >
-            <Toggle checked={settings.remindersEnabled && permission === "granted"} onChange={toggleReminders} label="Notifications" />
+            <Toggle checked={settings.remindersEnabled && permission === "granted"} onChange={toggleReminders} label="Notiser" />
           </Row>
           {settings.remindersEnabled && permission === "granted" && (
             <>
-              <Row title="Routine start times">
-                <Toggle checked={settings.remindRoutines} onChange={(v) => update({ remindRoutines: v })} label="Routine reminders" />
+              <Row title="När rutiner börjar">
+                <Toggle checked={settings.remindRoutines} onChange={(v) => update({ remindRoutines: v })} label="Påminnelser för rutiner" />
               </Row>
-              <Row title="Grooming due">
-                <Toggle checked={settings.remindGrooming} onChange={(v) => update({ remindGrooming: v })} label="Grooming reminders" />
+              <Row title="När skötsel är dags">
+                <Toggle checked={settings.remindGrooming} onChange={(v) => update({ remindGrooming: v })} label="Påminnelser för skötsel" />
               </Row>
-              <Row title="Test">
-                <Button size="sm" onClick={() => void notify("FORM", "Notifications are working.", "test")}>
-                  Send
+              <Row title="Testa">
+                <Button size="sm" onClick={() => void notify("FORM", "Notiserna fungerar.", "test")}>
+                  Skicka
                 </Button>
               </Row>
             </>
           )}
-          <Row title="Calendar alerts" body="Adds your routines to your calendar as repeating events with alerts. These fire even when FORM is closed.">
-            <Button size="sm" onClick={() => void saveFile("form-routines.ics", routinesToICS(routines, settings.dayStartHour), "text/calendar")}>
-              Export
+          <Row title="Kalenderpåminnelser" body="Lägger in rutinerna i din kalender som återkommande händelser med avisering. De kommer även när FORM är stängt.">
+            <Button size="sm" onClick={() => void saveFile("form-rutiner.ics", routinesToICS(routines, settings.dayStartHour), "text/calendar")}>
+              Exportera
             </Button>
           </Row>
         </Group>
         <p className="mt-2 text-[12px] leading-relaxed text-faint">
-          A web app cannot schedule a notification for later without sending data to a server, and FORM has none. Calendar alerts are the dependable option.
+          En webbapp kan inte schemalägga en notis i förväg utan att skicka data till en server, och FORM har ingen. Kalenderpåminnelser är det säkraste alternativet.
         </p>
       </Section>
 
       <PinSettings />
 
-      <Section title="Appearance">
+      <Section title="Utseende">
         <Segmented
           value={settings.theme}
           onChange={(theme) => update({ theme })}
           options={[
-            { value: "dark", label: "Dark" },
-            { value: "light", label: "Light" },
+            { value: "dark", label: "Mörkt" },
+            { value: "light", label: "Ljust" },
             { value: "system", label: "System" },
           ]}
         />
       </Section>
 
-      <Section title="Your data">
+      <Section title="Din data">
         <Group>
-          <Row title="Stored on this device" body={storage ? `${records} records · ${counts?.photos ?? 0} photos · ${formatBytes(storage.usage)} used` : "Calculating"} />
+          <Row title="Sparat på enheten" body={storage ? `${records} poster · ${counts?.photos ?? 0} foton · ${formatBytes(storage.usage)} används` : "Räknar"} />
           <Row
-            title="Storage protection"
-            body={storage?.persisted ? "The browser will not clear FORM's data automatically." : "Not yet granted. Without it the browser may clear data if the device runs low on space."}
+            title="Lagringsskydd"
+            body={storage?.persisted ? "Webbläsaren rensar inte FORMs data automatiskt." : "Inte aktiverat än. Utan skyddet kan webbläsaren rensa data om enheten får ont om plats."}
           >
             {!storage?.persisted && (
               <Button size="sm" onClick={requestPersist}>
-                Request
+                Aktivera
               </Button>
             )}
           </Row>
-          <Row title="Export backup" body="A single file containing everything, including photos. Keep it somewhere safe; it is not encrypted.">
+          <Row title="Exportera säkerhetskopia" body="En enda fil med allt, även foton. Förvara den säkert, den är inte krypterad.">
             <Button size="sm" disabled={busy} onClick={() => doExport(true)}>
-              Export
+              Exportera
             </Button>
           </Row>
-          <Row title="Export without photos" body="Smaller file with records only.">
+          <Row title="Exportera utan foton" body="Mindre fil med bara dina uppgifter.">
             <Button size="sm" disabled={busy} onClick={() => doExport(false)}>
-              Export
+              Exportera
             </Button>
           </Row>
-          <Row title="Import backup" body="Replaces the data on this device with a backup file.">
+          <Row title="Importera säkerhetskopia" body="Ersätter datan på enheten med innehållet i en säkerhetskopia.">
             <label role="button" className={buttonClass("secondary", "sm")}>
-              Import
+              Importera
               <input
                 type="file"
                 accept="application/json,.json"
@@ -275,45 +275,45 @@ export default function SettingsPage() {
         </Group>
       </Section>
 
-      <Section title="Delete">
+      <Section title="Radera">
         <Group>
-          <Row title="Delete all photos">
+          <Row title="Radera alla foton">
             <Button size="sm" variant="danger" onClick={deletePhotos}>
-              Delete
+              Radera
             </Button>
           </Row>
-          <Row title="Delete logs and history">
+          <Row title="Radera loggar och historik">
             <Button size="sm" variant="danger" onClick={deleteHistory}>
-              Delete
+              Radera
             </Button>
           </Row>
-          <Row title="Reset to starter data">
+          <Row title="Återställ till startdata">
             <Button size="sm" variant="danger" onClick={restoreDefaults}>
-              Reset
+              Återställ
             </Button>
           </Row>
-          <Row title="Delete everything" body="Leaves FORM completely empty and removes the PIN.">
+          <Row title="Radera allt" body="Tömmer FORM helt och tar bort PIN-koden.">
             <Button size="sm" variant="danger" onClick={() => setWiping(true)}>
-              Delete
+              Radera
             </Button>
           </Row>
         </Group>
       </Section>
 
-      <Section title="Install">
+      <Section title="Installera">
         <div className="rounded-lg border border-line bg-surface px-3.5 py-3 text-[14px] leading-relaxed text-muted">
           {standalone ? (
-            "FORM is installed and works offline."
+            "FORM är installerat och fungerar utan nät."
           ) : (
             <>
-              On iPhone, open FORM in Safari, tap <span className="text-fg">Share</span>, then <span className="text-fg">Add to Home Screen</span>. It then opens full screen and works offline.
+              På iPhone: öppna FORM i Safari, tryck på <span className="text-fg">Dela</span> och sedan <span className="text-fg">Lägg till på hemskärmen</span>. Då öppnas appen i helskärm och fungerar utan nät.
             </>
           )}
         </div>
       </Section>
 
       <p className="text-[12px] leading-relaxed text-faint">
-        FORM has no account, no server and no analytics. Your records and photos never leave this device unless you export them yourself. FORM is a personal log, not medical advice.
+        FORM har inget konto, ingen server och ingen spårning. Dina uppgifter och foton lämnar aldrig enheten om du inte själv exporterar dem. FORM är en personlig loggbok, inte medicinsk rådgivning.
       </p>
 
       {wiping && (
@@ -333,25 +333,25 @@ function WipeSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
   const [text, setText] = useState("");
   const wipe = async () => {
     await deleteEverything();
-    toast("Everything deleted");
+    toast("Allt är raderat");
     onDone();
   };
   return (
     <Sheet
       open
       onClose={onClose}
-      title="Delete everything"
+      title="Radera allt"
       footer={
-        <Button variant="danger" block disabled={text.trim().toUpperCase() !== "DELETE"} onClick={wipe}>
-          Delete everything
+        <Button variant="danger" block disabled={text.trim().toUpperCase() !== "RADERA"} onClick={wipe}>
+          Radera allt
         </Button>
       }
     >
       <p className="mb-4 text-[14px] leading-relaxed text-muted">
-        This permanently removes all products, routines, history, trials, skin entries, photos, schedules, goals and settings from this device. It cannot be undone. Export a backup first if you might want any of it back.
+        Alla produkter, rutiner, historik, test, hudanteckningar, foton, scheman, mål och inställningar raderas permanent från den här enheten. Det går inte att ångra. Exportera en säkerhetskopia först om du kan vilja ha något tillbaka.
       </p>
-      <Field label="Type DELETE to confirm">
-        <TextInput value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" placeholder="DELETE" />
+      <Field label="Skriv RADERA för att bekräfta">
+        <TextInput value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" placeholder="RADERA" />
       </Field>
     </Sheet>
   );

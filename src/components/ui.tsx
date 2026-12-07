@@ -199,10 +199,13 @@ export function Chips<T extends string>({
   value,
   onChange,
   options,
+  label = (v) => v,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: readonly T[];
+  /** What to show for a value, when the stored value is not the visible text. */
+  label?: (v: T) => string;
 }) {
   return (
     <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
@@ -216,7 +219,7 @@ export function Chips<T extends string>({
             value === o ? "border-fg bg-fg text-bg" : "border-line text-muted"
           }`}
         >
-          {o}
+          {label(o)}
         </button>
       ))}
     </div>
@@ -409,7 +412,7 @@ export function Sheet({
       >
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-5 pr-2.5">
           <h2 className="truncate text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
-          <IconButton icon="close" label="Close" onClick={onClose} />
+          <IconButton icon="close" label="Stäng" onClick={onClose} />
         </header>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
         {footer && (
@@ -479,10 +482,10 @@ export function Host() {
             {c.body && <p className="mt-1.5 text-[14px] text-muted">{c.body}</p>}
             <div className="mt-5 flex gap-2">
               <Button block onClick={() => answer(false)}>
-                Cancel
+                Avbryt
               </Button>
               <Button block variant={c.danger ? "danger" : "primary"} onClick={() => answer(true)}>
-                {c.confirmLabel ?? "Confirm"}
+                {c.confirmLabel ?? "Bekräfta"}
               </Button>
             </div>
           </div>

@@ -55,7 +55,7 @@ export function StepPhoto({ routine, step, product, number }: { routine: Routine
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`Change picture for ${name}`} className="shrink-0 rounded-lg active:opacity-70">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Byt bild för ${name}`} className="shrink-0 rounded-lg active:opacity-70">
         <StepImage step={step} product={product} number={number} size={44} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={name}>
@@ -64,12 +64,12 @@ export function StepPhoto({ routine, step, product, number }: { routine: Routine
         </div>
         <label role="button" className={buttonClass("primary", "md", true)}>
           <Icon name="camera" size={18} />
-          {busy ? "Processing" : image ? "Change photo" : "Add your photo"}
+          {busy ? "Bearbetar" : image ? "Byt foto" : "Lägg till eget foto"}
           <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => pick(e.target)} />
         </label>
         {image && (
           <Button variant="ghost" block className="mt-2" onClick={() => save(undefined)}>
-            Remove photo
+            Ta bort foto
           </Button>
         )}
       </Sheet>

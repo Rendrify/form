@@ -1,6 +1,7 @@
 // FORM Intelligence: deterministic rules over the user's own records.
 // Nothing here reads the database, calls a network, or changes any data.
 
+import { decimal } from "../dates";
 import type { Completion, Goal, GroomingTask, HairLog, HairRoutine, Photo, Product, Routine, SkinLog } from "../types";
 
 export interface Dataset {
@@ -72,12 +73,12 @@ export function compare(a: number[], b: number[]): Comparison | null {
   };
 }
 
-export const fix = (n: number) => n.toFixed(1);
-export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+export const fix = (n: number) => decimal(n);
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function productName(products: Product[], id: string): string {
   const p = products.find((x) => x.id === id);
-  return p ? [p.brand, p.name].filter(Boolean).join(" ") : "Removed product";
+  return p ? [p.brand, p.name].filter(Boolean).join(" ") : "Borttagen produkt";
 }
 
-export const NOT_CAUSE = "A correlation: these things happened together. It does not show that one caused the other.";
+export const NOT_CAUSE = "Ett samband: de här sakerna har inträffat samtidigt. Det visar inte att det ena orsakade det andra.";

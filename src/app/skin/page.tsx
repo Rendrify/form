@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AddButton, Button, EmptyState, Field, Group, Loading, PageHeader, Scale, Section, Sheet, TextArea, confirmAction, inputClass, toast } from "@/components/ui";
-import { addDays, diffDays, fmt, relDay } from "@/lib/dates";
+import { addDays, decimal, diffDays, fmt, relDay } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
 import { useCollection, useToday } from "@/lib/hooks";
 import type { Product, SkinLog } from "@/lib/types";
 
 const METRICS = [
-  { key: "redness", label: "Redness", stroke: "var(--fg)", dash: undefined },
-  { key: "acne", label: "Acne", stroke: "var(--accent)", dash: undefined },
-  { key: "dryness", label: "Dryness", stroke: "var(--muted)", dash: "3 3" },
+  { key: "redness", label: "Rodnad", stroke: "var(--fg)", dash: undefined },
+  { key: "acne", label: "Akne", stroke: "var(--accent)", dash: undefined },
+  { key: "dryness", label: "Torrhet", stroke: "var(--muted)", dash: "3 3" },
 ] as const;
 
 const WINDOW = 30;
@@ -27,7 +27,7 @@ export default function SkinPage() {
   if (!logs || !products) {
     return (
       <>
-        <PageHeader title="Skin" />
+        <PageHeader title="Hud" />
         <Loading />
       </>
     );
@@ -52,18 +52,18 @@ export default function SkinPage() {
 
   return (
     <>
-      <PageHeader title="Skin" action={<AddButton label="Log" onClick={add} />} />
+      <PageHeader title="Hud" action={<AddButton label="Logga" onClick={add} />} />
 
       {sorted.length === 0 ? (
         <EmptyState
-          title="No entries yet"
+          title="Inga anteckningar än"
           art="skin"
-          body="Rate redness, acne and dryness from 0 to 5."
-          action={<AddButton label="Log today" onClick={add} />}
+          body="Betygsätt rodnad, akne och torrhet från 0 till 5."
+          action={<AddButton label="Logga i dag" onClick={add} />}
         />
       ) : (
         <>
-          <Section title="Last 30 days">
+          <Section title="Senaste 30 dagarna">
             <div className="rounded-lg border border-line bg-surface p-3.5">
               <Chart logs={logs} today={today} />
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
@@ -85,22 +85,22 @@ export default function SkinPage() {
                 return (
                   <div key={m.key} className="rounded-lg border border-line bg-surface px-3.5 py-3">
                     <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{m.label}</div>
-                    <div className="num mt-1.5 text-[22px] font-medium leading-none">{cur === null ? "–" : cur.toFixed(1)}</div>
-                    <div className="num mt-1.5 text-[11px] text-faint">{d === null ? "7-day average" : `${d > 0 ? "+" : ""}${d.toFixed(1)} vs prior week`}</div>
+                    <div className="num mt-1.5 text-[22px] font-medium leading-none">{cur === null ? "–" : decimal(cur)}</div>
+                    <div className="num mt-1.5 text-[11px] text-faint">{d === null ? "snitt 7 dagar" : `${d > 0 ? "+" : ""}${decimal(d)} mot förra veckan`}</div>
                   </div>
                 );
               })}
             </div>
           </Section>
 
-          <Section title="Entries">
+          <Section title="Anteckningar">
             <Group>
               {sorted.map((l) => (
                 <button key={l.id} type="button" onClick={() => setEditing({ log: l, isNew: false })} className="block w-full px-3.5 py-3 text-left active:bg-raised">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-medium">{relDay(l.date, today)}</span>
                     <span className="num text-[13px] text-muted">
-                      R {l.redness} · A {l.acne} · D {l.dryness}
+                      R {l.redness} · A {l.acne} · T {l.dryness}
                     </span>
                   </div>
                   {(l.productIds.length > 0 || l.notes) && (
@@ -116,7 +116,7 @@ export default function SkinPage() {
       )}
 
       <p className="text-[12px] leading-relaxed text-faint">
-        These are your own observations, kept to spot patterns. FORM does not diagnose or treat skin conditions. For anything persistent or worrying, see a doctor or dermatologist.
+        Det här är dina egna iakttagelser, sparade för att se mönster. FORM ställer inga diagnoser och behandlar inga hudbesvär. Kontakta läkare eller hudläkare om något håller i sig eller oroar dig.
       </p>
 
       {editing && <SkinSheet key={editing.log.id} initial={editing.log} isNew={editing.isNew} products={products} today={today} onClose={() => setEditing(null)} />}
@@ -139,13 +139,13 @@ function Chart({ logs, today }: { logs: SkinLog[]; today: string }) {
   const y = (v: number) => H - 6 - (v / 5) * (H - 12);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Skin ratings over the last 30 days">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Hudbetyg de senaste 30 dagarna">
       {[0, 1, 2, 3, 4, 5].map((v) => (
         <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       ))}
       {days.length === 0 && (
         <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="11" fill="var(--faint)">
-          No entries in this period
+          Inga anteckningar under perioden
         </text>
       )}
       {METRICS.map((m) => {
@@ -184,13 +184,13 @@ function SkinSheet({ initial, isNew, products, today, onClose }: { initial: Skin
   const toggle = (id: string) => set({ productIds: l.productIds.includes(id) ? l.productIds.filter((x) => x !== id) : [...l.productIds, id] });
 
   const save = async () => {
-    if (!l.date || l.date > today) return toast("Pick today or an earlier date");
+    if (!l.date || l.date > today) return toast("Välj i dag eller ett tidigare datum");
     await put<SkinLog>("skinLogs", l);
-    toast(isNew ? "Entry added" : "Saved");
+    toast(isNew ? "Anteckningen är sparad" : "Sparat");
     onClose();
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this entry?", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: "Ta bort anteckningen?", confirmLabel: "Ta bort", danger: true })) {
       await remove("skinLogs", l.id);
       onClose();
     }
@@ -200,36 +200,36 @@ function SkinSheet({ initial, isNew, products, today, onClose }: { initial: Skin
     <Sheet
       open
       onClose={onClose}
-      title={isNew ? "New skin entry" : fmt(l.date, { day: "numeric", month: "long" })}
+      title={isNew ? "Ny hudanteckning" : fmt(l.date, { day: "numeric", month: "long" })}
       footer={
         <>
           {!isNew && (
             <Button variant="danger" onClick={del}>
-              Delete
+              Ta bort
             </Button>
           )}
           <Button variant="primary" block onClick={save}>
-            Save
+            Spara
           </Button>
         </>
       }
     >
-      <Field label="Date">
+      <Field label="Datum">
         <input type="date" max={today} value={l.date} onChange={(e) => set({ date: e.target.value })} className={`${inputClass} num`} />
       </Field>
-      <Scale label="Redness" min={0} max={5} low="None" high="Strong" value={l.redness} onChange={(v) => set({ redness: v })} />
-      <Scale label="Acne" min={0} max={5} low="Clear" high="Many" value={l.acne} onChange={(v) => set({ acne: v })} />
-      <Scale label="Dryness" min={0} max={5} low="None" high="Very dry" value={l.dryness} onChange={(v) => set({ dryness: v })} />
+      <Scale label="Rodnad" min={0} max={5} low="Ingen" high="Kraftig" value={l.redness} onChange={(v) => set({ redness: v })} />
+      <Scale label="Akne" min={0} max={5} low="Ren hud" high="Mycket" value={l.acne} onChange={(v) => set({ acne: v })} />
+      <Scale label="Torrhet" min={0} max={5} low="Ingen" high="Mycket torr" value={l.dryness} onChange={(v) => set({ dryness: v })} />
 
       <div className="mb-4">
-        <div className="mb-1.5 text-[13px] font-medium text-muted">Products used</div>
+        <div className="mb-1.5 text-[13px] font-medium text-muted">Använda produkter</div>
         {skincare.length === 0 ? (
           <p className="text-[13px] text-faint">
-            You have not added any skincare or shaving products.{" "}
+            Du har inte lagt till några hudvårds- eller rakprodukter.{" "}
             <Link href="/products" className="text-fg underline decoration-faint underline-offset-2">
-              Add them in Products
+              Lägg till dem under Produkter
             </Link>{" "}
-            to track what you used.
+            för att kunna notera vad du använt.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
@@ -250,8 +250,8 @@ function SkinSheet({ initial, isNew, products, today, onClose }: { initial: Skin
           </div>
         )}
       </div>
-      <Field label="Notes">
-        <TextArea value={l.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Sleep, diet, weather, shaving, anything relevant" />
+      <Field label="Anteckningar">
+        <TextArea value={l.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Sömn, mat, väder, rakning, annat relevant" />
       </Field>
     </Sheet>
   );

@@ -4,20 +4,21 @@ import { useState } from "react";
 import { AddButton, Bar, Button, CheckBox, Chips, EmptyState, Field, IconButton, Loading, PageHeader, Section, Segmented, Select, Sheet, TextArea, TextInput, confirmAction, inputClass, toast } from "@/components/ui";
 import { diffDays, fmt } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
+import { GOAL_AREA_LABEL } from "@/lib/labels";
 import { useCollection, useToday } from "@/lib/hooks";
 import { GOAL_AREAS, type Goal, type GoalArea } from "@/lib/types";
 
 // Starting points only. They describe habits and experiments you control,
 // not promised changes to how you look.
 const SUGGESTIONS: Record<GoalArea, string[]> = {
-  Hair: ["Find a styling routine that still holds after 8 hours", "Test three routines in Hair Lab and choose a default"],
-  Skin: ["Log my skin three times a week for a month", "Keep a consistent evening skincare step"],
-  Eyebrows: ["Keep eyebrows tidy on a two-week schedule"],
-  Grooming: ["Stay on top of every grooming schedule for a month", "Get a haircut every four weeks"],
-  General: ["Complete the morning routine six days a week", "Take a progress photo every two weeks"],
+  Hair: ["Hitta en stylingrutin som håller efter 8 timmar", "Testa tre rutiner i Hårlabbet och välj en favorit"],
+  Skin: ["Logga huden tre gånger i veckan i en månad", "Göra hudvården varje kväll"],
+  Eyebrows: ["Hålla ögonbrynen i ordning varannan vecka"],
+  Grooming: ["Hålla alla skötselscheman i en månad", "Klippa mig var fjärde vecka"],
+  General: ["Göra klart morgonrutinen sex dagar i veckan", "Ta ett framstegsfoto varannan vecka"],
 };
 
-const STATUS_LABEL: Record<Goal["status"], string> = { active: "Active", paused: "Paused", achieved: "Achieved" };
+const STATUS_LABEL: Record<Goal["status"], string> = { active: "Aktivt", paused: "Pausat", achieved: "Uppnått" };
 
 const blank = (area: GoalArea): Goal => ({ id: uid(), area, title: "", detail: "", targetDate: "", status: "active", milestones: [], createdAt: Date.now() });
 
@@ -30,7 +31,7 @@ export default function GoalsPage() {
   if (!goals) {
     return (
       <>
-        <PageHeader title="Goals" />
+        <PageHeader title="Mål" />
         <Loading />
       </>
     );
@@ -45,20 +46,20 @@ export default function GoalsPage() {
 
   return (
     <>
-      <PageHeader title="Goals" action={<AddButton label="Goal" onClick={add} />} />
+      <PageHeader title="Mål" action={<AddButton label="Mål" onClick={add} />} />
       <div className="mb-6">
-        <Chips value={filter} onChange={setFilter} options={["All", ...GOAL_AREAS]} />
+        <Chips value={filter} onChange={setFilter} options={["All", ...GOAL_AREAS]} label={(a) => (a === "All" ? "Alla" : GOAL_AREA_LABEL[a as GoalArea])} />
       </div>
 
       {groups.length === 0 ? (
         <EmptyState
-          title={filter === "All" ? "No goals yet" : `No ${filter.toLowerCase()} goals`}
+          title={filter === "All" ? "Inga mål än" : `Inga mål för ${GOAL_AREA_LABEL[filter as GoalArea].toLowerCase()}`}
           art="goals"
-          action={<AddButton label="Add goal" onClick={add} />}
+          action={<AddButton label="Lägg till mål" onClick={add} />}
         />
       ) : (
         groups.map((grp) => (
-          <Section key={grp.area} title={grp.area}>
+          <Section key={grp.area} title={GOAL_AREA_LABEL[grp.area]}>
             <div className="space-y-2">
               {grp.items.map((g) => {
                 const done = g.milestones.filter((m) => m.done).length;
@@ -84,7 +85,7 @@ export default function GoalsPage() {
                         )}
                         {days !== null && g.status === "active" && (
                           <span className={days < 0 ? "text-danger" : ""}>
-                            {days < 0 ? `Target passed ${fmt(g.targetDate)}` : days === 0 ? "Target today" : `${days} ${days === 1 ? "day" : "days"} to ${fmt(g.targetDate)}`}
+                            {days < 0 ? `Måldatum passerat ${fmt(g.targetDate)}` : days === 0 ? "Måldatum i dag" : `${days} ${days === 1 ? "dag" : "dagar"} till ${fmt(g.targetDate)}`}
                           </span>
                         )}
                       </div>
@@ -125,14 +126,14 @@ function GoalSheet({ initial, isNew, onClose }: { initial: Goal; isNew: boolean;
   };
 
   const save = async () => {
-    if (!g.title.trim()) return toast("Give the goal a title");
+    if (!g.title.trim()) return toast("Skriv vad målet är");
     const pending = draft.trim() ? [...g.milestones, { id: uid(), text: draft.trim(), done: false }] : g.milestones;
     await put<Goal>("goals", { ...g, title: g.title.trim(), milestones: pending });
-    toast(isNew ? "Goal added" : "Saved");
+    toast(isNew ? "Målet är tillagt" : "Sparat");
     onClose();
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this goal?", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: "Ta bort målet?", confirmLabel: "Ta bort", danger: true })) {
       await remove("goals", g.id);
       onClose();
     }
@@ -142,33 +143,35 @@ function GoalSheet({ initial, isNew, onClose }: { initial: Goal; isNew: boolean;
     <Sheet
       open
       onClose={onClose}
-      title={isNew ? "New goal" : "Edit goal"}
+      title={isNew ? "Nytt mål" : "Redigera mål"}
       footer={
         <>
           {!isNew && (
             <Button variant="danger" onClick={del}>
-              Delete
+              Ta bort
             </Button>
           )}
           <Button variant="primary" block onClick={save}>
-            Save
+            Spara
           </Button>
         </>
       }
     >
-      <Field label="Area">
+      <Field label="Område">
         <Select value={g.area} onChange={(e) => set({ area: e.target.value as GoalArea })}>
           {GOAL_AREAS.map((a) => (
-            <option key={a}>{a}</option>
+            <option key={a} value={a}>
+              {GOAL_AREA_LABEL[a]}
+            </option>
           ))}
         </Select>
       </Field>
-      <Field label="Goal">
-        <TextInput value={g.title} onChange={(e) => set({ title: e.target.value })} placeholder="What do you want to achieve?" />
+      <Field label="Mål">
+        <TextInput value={g.title} onChange={(e) => set({ title: e.target.value })} placeholder="Vad vill du uppnå?" />
       </Field>
       {isNew && !g.title && (
         <div className="-mt-2 mb-4">
-          <div className="mb-1.5 text-[12px] text-faint">Ideas</div>
+          <div className="mb-1.5 text-[12px] text-faint">Förslag</div>
           <div className="flex flex-col items-start gap-1.5">
             {SUGGESTIONS[g.area].map((s) => (
               <button key={s} type="button" onClick={() => set({ title: s })} className="rounded-md border border-line px-3 py-2 text-left text-[14px] text-muted active:bg-raised">
@@ -178,11 +181,11 @@ function GoalSheet({ initial, isNew, onClose }: { initial: Goal; isNew: boolean;
           </div>
         </div>
       )}
-      <Field label="Why it matters">
-        <TextArea value={g.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="Optional" />
+      <Field label="Varför det är viktigt">
+        <TextArea value={g.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="Valfritt" />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Target date">
+        <Field label="Måldatum">
           <input type="date" value={g.targetDate} onChange={(e) => set({ targetDate: e.target.value })} className={`${inputClass} num`} />
         </Field>
         <Field label="Status">
@@ -190,25 +193,25 @@ function GoalSheet({ initial, isNew, onClose }: { initial: Goal; isNew: boolean;
             value={g.status}
             onChange={(status) => set({ status })}
             options={[
-              { value: "active", label: "Active" },
-              { value: "paused", label: "Paused" },
-              { value: "achieved", label: "Done" },
+              { value: "active", label: "Aktivt" },
+              { value: "paused", label: "Pausat" },
+              { value: "achieved", label: "Klart" },
             ]}
             className="h-11 items-center"
           />
         </Field>
       </div>
 
-      <div className="mb-1.5 text-[13px] font-medium text-muted">Milestones</div>
+      <div className="mb-1.5 text-[13px] font-medium text-muted">Delmål</div>
       {g.milestones.map((m) => (
         <div key={m.id} className="mb-2 flex gap-2">
-          <TextInput aria-label="Milestone" value={m.text} onChange={(e) => set({ milestones: g.milestones.map((x) => (x.id === m.id ? { ...x, text: e.target.value } : x)) })} />
-          <IconButton icon="close" label="Remove milestone" className="h-11" onClick={() => set({ milestones: g.milestones.filter((x) => x.id !== m.id) })} />
+          <TextInput aria-label="Delmål" value={m.text} onChange={(e) => set({ milestones: g.milestones.map((x) => (x.id === m.id ? { ...x, text: e.target.value } : x)) })} />
+          <IconButton icon="close" label="Ta bort delmål" className="h-11" onClick={() => set({ milestones: g.milestones.filter((x) => x.id !== m.id) })} />
         </div>
       ))}
       <div className="flex gap-2">
         <TextInput
-          aria-label="New milestone"
+          aria-label="Nytt delmål"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -217,9 +220,9 @@ function GoalSheet({ initial, isNew, onClose }: { initial: Goal; isNew: boolean;
               addMilestone();
             }
           }}
-          placeholder="Add a milestone"
+          placeholder="Lägg till ett delmål"
         />
-        <Button onClick={addMilestone}>Add</Button>
+        <Button onClick={addMilestone}>Lägg till</Button>
       </div>
     </Sheet>
   );

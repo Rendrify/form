@@ -4,17 +4,18 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { AddButton, Button, Chips, EmptyState, Field, IconButton, Loading, PageHeader, Segmented, Select, Sheet, TextInput, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
-import { diffDays, fmt } from "@/lib/dates";
+import { capitalize, diffDays, fmt } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
 import { resizeImage } from "@/lib/files";
+import { PHOTO_AREA_LABEL } from "@/lib/labels";
 import { useCollection, usePhotoData, useToday } from "@/lib/hooks";
 import { PHOTO_AREAS, type Photo, type PhotoArea, type PhotoData } from "@/lib/types";
 
 type Tab = "timeline" | "compare" | "references";
 const TABS = [
-  { value: "timeline", label: "Timeline" },
-  { value: "compare", label: "Compare" },
-  { value: "references", label: "References" },
+  { value: "timeline", label: "Tidslinje" },
+  { value: "compare", label: "Jämför" },
+  { value: "references", label: "Förebilder" },
 ] as const;
 
 type Draft = { kind: Photo["kind"] };
@@ -35,7 +36,7 @@ export default function ProgressPage() {
   if (!photos) {
     return (
       <>
-        <PageHeader title="Progress" />
+        <PageHeader title="Framsteg" />
         <Loading />
       </>
     );
@@ -53,7 +54,7 @@ export default function ProgressPage() {
   for (const p of filtered) {
     const key = p.date.slice(0, 7);
     let g = months.find((m) => m.key === key);
-    if (!g) months.push((g = { key, label: fmt(p.date, { month: "long", year: "numeric" }), items: [] }));
+    if (!g) months.push((g = { key, label: capitalize(fmt(p.date, { month: "long", year: "numeric" })), items: [] }));
     g.items.push(p);
   }
 
@@ -66,30 +67,30 @@ export default function ProgressPage() {
 
   return (
     <>
-      <PageHeader title="Progress" eyebrow="On this device only" action={<AddButton label="Photo" onClick={() => setAdding({ kind: addKind })} />} />
+      <PageHeader title="Framsteg" eyebrow="Bara på den här enheten" action={<AddButton label="Foto" onClick={() => setAdding({ kind: addKind })} />} />
       <Segmented value={tab} onChange={setTab} options={TABS} className="mb-5" />
 
       {tab !== "compare" && (
         <>
           {areas.length > 1 && (
             <div className="mb-5">
-              <Chips value={activeArea} onChange={setArea} options={["All", ...areas]} />
+              <Chips value={activeArea} onChange={setArea} options={["All", ...areas]} label={(a) => (a === "All" ? "Alla" : PHOTO_AREA_LABEL[a as PhotoArea])} />
             </div>
           )}
           {list.length === 0 ? (
             tab === "timeline" ? (
               <EmptyState
-                title="No progress photos"
+                title="Inga framstegsfoton"
                 art="photos"
-                body="Same light, same angle. Never uploaded."
-                action={<AddButton label="Add photo" onClick={() => setAdding({ kind: "progress" })} />}
+                body="Samma ljus, samma vinkel. Laddas aldrig upp."
+                action={<AddButton label="Lägg till foto" onClick={() => setAdding({ kind: "progress" })} />}
               />
             ) : (
               <EmptyState
-                title="No reference photos"
+                title="Inga förebilder"
                 art="photos"
-                body="Styles to show your barber."
-                action={<AddButton label="Add reference" onClick={() => setAdding({ kind: "reference" })} />}
+                body="Frisyrer att visa din frisör."
+                action={<AddButton label="Lägg till förebild" onClick={() => setAdding({ kind: "reference" })} />}
               />
             )
           ) : (
@@ -98,7 +99,7 @@ export default function ProgressPage() {
                 <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">{m.label}</h2>
                 <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
                   {m.items.map((p) => (
-                    <button key={p.id} type="button" onClick={() => setViewing(p)} className="relative aspect-[3/4] overflow-hidden rounded-md bg-raised" aria-label={`${p.area}, ${fmt(p.date)}`}>
+                    <button key={p.id} type="button" onClick={() => setViewing(p)} className="relative aspect-[3/4] overflow-hidden rounded-md bg-raised" aria-label={`${PHOTO_AREA_LABEL[p.area]}, ${fmt(p.date)}`}>
                       <img src={p.thumb} alt="" className="h-full w-full object-cover" />
                       <span className="num absolute inset-x-0 bottom-0 bg-black/55 px-1.5 py-1 text-left text-[10px] text-white">{fmt(p.date)}</span>
                     </button>
@@ -112,21 +113,21 @@ export default function ProgressPage() {
 
       {tab === "compare" &&
         (photos.length < 2 ? (
-          <EmptyState art="photos" title="Add two photos to compare" action={<AddButton label="Add photo" onClick={() => setAdding({ kind: "progress" })} />} />
+          <EmptyState art="photos" title="Lägg till två foton att jämföra" action={<AddButton label="Lägg till foto" onClick={() => setAdding({ kind: "progress" })} />} />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-1.5">
-              <Slot photo={leftPhoto} label="Before" onPick={() => setPicking("left")} />
-              <Slot photo={rightPhoto} label="After" onPick={() => setPicking("right")} />
+              <Slot photo={leftPhoto} label="Före" onPick={() => setPicking("left")} />
+              <Slot photo={rightPhoto} label="Efter" onPick={() => setPicking("right")} />
             </div>
             <div className="mt-3 flex items-center justify-between">
               <span className="text-[13px] text-muted">
                 {leftPhoto && rightPhoto ? (
                   <>
-                    <span className="num">{Math.abs(diffDays(rightPhoto.date, leftPhoto.date))}</span> days apart
+                    <span className="num">{Math.abs(diffDays(rightPhoto.date, leftPhoto.date))}</span> dagar emellan
                   </>
                 ) : (
-                  "Choose a photo for each side"
+                  "Välj ett foto för varje sida"
                 )}
               </span>
               <Button
@@ -138,7 +139,7 @@ export default function ProgressPage() {
                 }}
               >
                 <Icon name="swap" size={15} />
-                Swap
+                Byt plats
               </Button>
             </div>
           </>
@@ -147,7 +148,7 @@ export default function ProgressPage() {
       {adding && <AddPhotoSheet kind={adding.kind} today={today} onClose={() => setAdding(null)} />}
       {viewing && <ViewSheet key={viewing.id} photo={viewing} today={today} onClose={() => setViewing(null)} />}
 
-      <Sheet open={picking !== null} onClose={() => setPicking(null)} title={picking === "left" ? "Choose the first photo" : "Choose the second photo"}>
+      <Sheet open={picking !== null} onClose={() => setPicking(null)} title={picking === "left" ? "Välj det första fotot" : "Välj det andra fotot"}>
         <div className="grid grid-cols-3 gap-1">
           {sorted.map((p) => (
             <button
@@ -158,10 +159,10 @@ export default function ProgressPage() {
                 setPicking(null);
               }}
               className="relative aspect-[3/4] overflow-hidden rounded-md bg-raised"
-              aria-label={`${p.kind === "reference" ? "Reference" : p.area}, ${fmt(p.date)}`}
+              aria-label={`${p.kind === "reference" ? "Förebild" : PHOTO_AREA_LABEL[p.area]}, ${fmt(p.date)}`}
             >
               <img src={p.thumb} alt="" className="h-full w-full object-cover" />
-              <span className="num absolute inset-x-0 bottom-0 bg-black/55 px-1.5 py-1 text-left text-[10px] text-white">{p.kind === "reference" ? "Reference" : fmt(p.date)}</span>
+              <span className="num absolute inset-x-0 bottom-0 bg-black/55 px-1.5 py-1 text-left text-[10px] text-white">{p.kind === "reference" ? "Förebild" : fmt(p.date)}</span>
             </button>
           ))}
         </div>
@@ -173,12 +174,12 @@ export default function ProgressPage() {
 function Slot({ photo, label, onPick }: { photo: Photo | null; label: string; onPick: () => void }) {
   const full = usePhotoData(photo?.id);
   return (
-    <button type="button" onClick={onPick} className="block text-left" aria-label={`${label}: choose photo`}>
+    <button type="button" onClick={onPick} className="block text-left" aria-label={`${label}: välj foto`}>
       <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-md border border-line bg-surface">
         {photo ? <img src={full ?? photo.thumb} alt="" className="h-full w-full object-cover" /> : <Icon name="plus" size={22} className="text-faint" />}
       </div>
       <div className="mt-2 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">{label}</div>
-      <div className="num text-[13px]">{photo ? (photo.kind === "reference" ? "Reference" : fmt(photo.date, { day: "numeric", month: "short", year: "numeric" })) : "Choose"}</div>
+      <div className="num text-[13px]">{photo ? (photo.kind === "reference" ? "Förebild" : fmt(photo.date, { day: "numeric", month: "short", year: "numeric" })) : "Välj"}</div>
     </button>
   );
 }
@@ -191,25 +192,27 @@ function MetaFields({ value, onChange, today }: { value: Pick<Photo, "kind" | "a
           value={value.kind}
           onChange={(kind) => onChange({ kind })}
           options={[
-            { value: "progress", label: "Progress" },
-            { value: "reference", label: "Reference" },
+            { value: "progress", label: "Framsteg" },
+            { value: "reference", label: "Förebild" },
           ]}
         />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Area">
+        <Field label="Område">
           <Select value={value.area} onChange={(e) => onChange({ area: e.target.value as PhotoArea })}>
             {PHOTO_AREAS.map((a) => (
-              <option key={a}>{a}</option>
+              <option key={a} value={a}>
+                {PHOTO_AREA_LABEL[a]}
+              </option>
             ))}
           </Select>
         </Field>
-        <Field label="Date">
+        <Field label="Datum">
           <input type="date" max={today} value={value.date} onChange={(e) => e.target.value && onChange({ date: e.target.value })} className={`${inputClass} num`} />
         </Field>
       </div>
-      <Field label="Note">
-        <TextInput value={value.note} onChange={(e) => onChange({ note: e.target.value })} placeholder="Optional" />
+      <Field label="Anteckning">
+        <TextInput value={value.note} onChange={(e) => onChange({ note: e.target.value })} placeholder="Valfritt" />
       </Field>
     </>
   );
@@ -242,10 +245,10 @@ function AddPhotoSheet({ kind, today, onClose }: { kind: Photo["kind"]; today: s
       void navigator.storage?.persist?.();
       await put<PhotoData>("photoData", { id, data: img.full });
       await put<Photo>("photos", { id, ...meta, thumb: img.thumb, width: img.width, height: img.height, createdAt: Date.now() });
-      toast("Photo saved on this device");
+      toast("Fotot är sparat på den här enheten");
       onClose();
     } catch {
-      toast("Could not save. Storage may be full.");
+      toast("Kunde inte spara. Lagringen kan vara full.");
     }
   };
 
@@ -253,19 +256,19 @@ function AddPhotoSheet({ kind, today, onClose }: { kind: Photo["kind"]; today: s
     <Sheet
       open
       onClose={onClose}
-      title="Add photo"
+      title="Lägg till foto"
       footer={
         <Button variant="primary" block disabled={!img} onClick={save}>
-          Save
+          Spara
         </Button>
       }
     >
       {img ? (
         <div className="mb-4">
-          <img src={img.thumb} alt="Selected photo" className="mx-auto max-h-64 rounded-md border border-line" />
+          <img src={img.thumb} alt="Valt foto" className="mx-auto max-h-64 rounded-md border border-line" />
           <div className="mt-2 text-center">
             <Button variant="ghost" size="sm" onClick={() => setImg(null)}>
-              Choose a different photo
+              Välj ett annat foto
             </Button>
           </div>
         </div>
@@ -273,18 +276,18 @@ function AddPhotoSheet({ kind, today, onClose }: { kind: Photo["kind"]; today: s
         <div className="mb-5 grid grid-cols-2 gap-2">
           <label role="button" className={buttonClass("secondary", "md")}>
             <Icon name="camera" size={17} />
-            {busy ? "Processing" : "Take photo"}
+            {busy ? "Bearbetar" : "Ta foto"}
             <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
           <label role="button" className={buttonClass("secondary", "md")}>
             <Icon name="image" size={17} />
-            {busy ? "Processing" : "From library"}
+            {busy ? "Bearbetar" : "Från biblioteket"}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
         </div>
       )}
       <MetaFields value={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} today={today} />
-      <p className="text-[12px] leading-relaxed text-faint">The photo is resized and saved in this browser&apos;s storage only. Location and camera metadata are removed.</p>
+      <p className="text-[12px] leading-relaxed text-faint">Fotot förminskas och sparas bara i webbläsarens lagring. Plats- och kamerauppgifter tas bort.</p>
     </Sheet>
   );
 }
@@ -296,11 +299,11 @@ function ViewSheet({ photo, today, onClose }: { photo: Photo; today: string; onC
 
   const save = async () => {
     await put<Photo>("photos", { ...photo, ...meta });
-    toast("Saved");
+    toast("Sparat");
     onClose();
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this photo?", body: "It is permanently removed from this device.", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: "Ta bort fotot?", body: "Det raderas permanent från den här enheten.", confirmLabel: "Ta bort", danger: true })) {
       await remove("photos", photo.id);
       await remove("photoData", photo.id);
       onClose();
@@ -314,14 +317,14 @@ function ViewSheet({ photo, today, onClose }: { photo: Photo; today: string; onC
       title={fmt(photo.date, { day: "numeric", month: "long", year: "numeric" })}
       footer={
         <>
-          <IconButton icon="trash" label="Delete photo" className="h-11 w-11 border border-danger/40 text-danger" onClick={del} />
+          <IconButton icon="trash" label="Ta bort foto" className="h-11 w-11 border border-danger/40 text-danger" onClick={del} />
           <Button variant="primary" block disabled={!dirty} onClick={save}>
-            Save changes
+            Spara ändringar
           </Button>
         </>
       }
     >
-      <img src={full ?? photo.thumb} alt={`${photo.area} photo`} className="mx-auto mb-5 max-h-[60dvh] rounded-md" />
+      <img src={full ?? photo.thumb} alt={`Foto: ${PHOTO_AREA_LABEL[photo.area]}`} className="mx-auto mb-5 max-h-[60dvh] rounded-md" />
       <MetaFields value={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} today={today} />
     </Sheet>
   );

@@ -41,7 +41,7 @@ export function PinPad({ length, onComplete, disabled, error }: { length: number
 
   return (
     <div className="flex flex-col items-center">
-      <div className={`mb-10 flex gap-3.5 ${error ? "animate-shake" : ""}`} aria-label={`${pin.length} of ${length} digits entered`} role="status">
+      <div className={`mb-10 flex gap-3.5 ${error ? "animate-shake" : ""}`} aria-label={`${pin.length} av ${length} siffror angivna`} role="status">
         {Array.from({ length }, (_, i) => (
           <span key={i} className={`h-3 w-3 rounded-full border transition-colors ${i < pin.length ? "border-fg bg-fg" : "border-faint"}`} />
         ))}
@@ -56,7 +56,7 @@ export function PinPad({ length, onComplete, disabled, error }: { length: number
               type="button"
               disabled={disabled}
               onClick={() => press(k)}
-              aria-label={k === "del" ? "Delete digit" : k}
+              aria-label={k === "del" ? "Radera siffra" : k}
               className={`num flex h-[72px] w-[72px] items-center justify-center rounded-full text-[28px] transition-colors disabled:opacity-30 ${
                 k === "del" ? "text-muted active:text-fg" : "border border-line bg-surface active:bg-raised"
               }`}
@@ -100,12 +100,12 @@ export function LockScreen({ length }: { length: number }) {
 
   const seconds = Math.ceil((attempts.until - now) / 1000);
   const message = waiting
-    ? `Too many attempts. Try again in ${seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`
+    ? `För många försök. Försök igen om ${seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`
     : error
       ? triesLeft(attempts) > 0
-        ? `Wrong PIN. ${triesLeft(attempts)} ${triesLeft(attempts) === 1 ? "try" : "tries"} before a wait.`
-        : "Wrong PIN."
-      : "Enter your PIN";
+        ? `Fel PIN. ${triesLeft(attempts)} försök kvar före väntetid.`
+        : "Fel PIN."
+      : "Ange din PIN";
 
   return (
     <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-bg px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -115,7 +115,7 @@ export function LockScreen({ length }: { length: number }) {
       </p>
       <PinPad key={error} length={length} onComplete={submit} disabled={checking || waiting} error={error > 0} />
       <button type="button" onClick={() => setForgot(true)} className="mt-10 text-[13px] text-muted">
-        Forgot PIN?
+        Glömt PIN-koden?
       </button>
       {forgot && <ForgotSheet onClose={() => setForgot(false)} />}
     </div>
@@ -133,18 +133,18 @@ function ForgotSheet({ onClose }: { onClose: () => void }) {
     <Sheet
       open
       onClose={onClose}
-      title="Forgot PIN"
+      title="Glömd PIN-kod"
       footer={
-        <Button variant="danger" block disabled={text.trim().toUpperCase() !== "ERASE"} onClick={erase}>
-          Erase all data and remove PIN
+        <Button variant="danger" block disabled={text.trim().toUpperCase() !== "RADERA"} onClick={erase}>
+          Radera all data och ta bort PIN
         </Button>
       }
     >
       <p className="mb-4 text-[14px] leading-relaxed text-muted">
-        FORM has no account or server, so a PIN cannot be recovered. The only way in is to erase everything stored in FORM on this device, including photos. If you have a backup file, you can import it afterwards.
+        FORM har inget konto och ingen server, så PIN-koden går inte att återställa. Enda vägen in är att radera allt som FORM har sparat på den här enheten, även foton. Har du en säkerhetskopia kan du importera den efteråt.
       </p>
-      <Field label="Type ERASE to confirm">
-        <TextInput value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" placeholder="ERASE" />
+      <Field label="Skriv RADERA för att bekräfta">
+        <TextInput value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" placeholder="RADERA" />
       </Field>
     </Sheet>
   );

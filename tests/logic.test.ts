@@ -33,7 +33,7 @@ test("date arithmetic survives month, year and DST boundaries", () => {
 
 test("a 00:30 routine sorts after the 09:00 routine", () => {
   const list = routinesOn(seedRoutines(), "2026-12-07", 4);
-  assert.deepEqual(list.map((r) => r.name), ["Morning", "Evening"]);
+  assert.deepEqual(list.map((r) => r.name), ["Morgon", "Kväll"]);
 });
 
 test("streak counts complete days and tolerates an unfinished today", () => {
@@ -51,8 +51,8 @@ test("adding a step, or deleting the routine, does not rewrite past days", () =>
 
 test("grooming due dates", () => {
   const task = { id: "g", name: "Shave", intervalDays: 2, history: ["2026-12-03"], notes: "", createdAt: 0 };
-  assert.equal(groomingLabel(groomingStatus(task, "2026-12-07")), "2 days overdue");
-  assert.equal(groomingLabel(groomingStatus({ ...task, history: [] }, "2026-12-07")), "Not logged yet");
+  assert.equal(groomingLabel(groomingStatus(task, "2026-12-07")), "2 dagar försenad");
+  assert.equal(groomingLabel(groomingStatus({ ...task, history: [] }, "2026-12-07")), "Inte loggad än");
 });
 
 test("calendar export shifts after-midnight routines and starts on a scheduled day", (t) => {

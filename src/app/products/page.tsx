@@ -5,6 +5,7 @@ import { Art, ProductThumb, productArt } from "@/components/Art";
 import { Icon } from "@/components/Icon";
 import { AddButton, Bar, Button, Chips, EmptyState, Field, Loading, PageHeader, Section, Select, Sheet, TextArea, TextInput, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
 import { put, remove, uid } from "@/lib/db";
+import { CATEGORY_LABEL, FREQUENCY_LABEL } from "@/lib/labels";
 import { resizeImage } from "@/lib/files";
 import { useCollection } from "@/lib/hooks";
 import { FREQUENCIES, PRODUCT_CATEGORIES, type Frequency, type Product, type ProductCategory } from "@/lib/types";
@@ -40,7 +41,7 @@ export default function ProductsPage() {
   if (!products) {
     return (
       <>
-        <PageHeader title="Products" />
+        <PageHeader title="Produkter" />
         <Loading />
       </>
     );
@@ -52,31 +53,31 @@ export default function ProductsPage() {
   return (
     <>
       <PageHeader
-        title="Products"
-        eyebrow={`${products.length} ${products.length === 1 ? "item" : "items"}`}
-        action={<AddButton label="Add" onClick={() => setEditing({ product: blank(), isNew: true })} />}
+        title="Produkter"
+        eyebrow={`${products.length} ${products.length === 1 ? "produkt" : "produkter"}`}
+        action={<AddButton label="Lägg till" onClick={() => setEditing({ product: blank(), isNew: true })} />}
       />
 
       {products.length === 0 ? (
         <EmptyState
           art="jar"
-          title="No products yet"
-          action={<AddButton label="Add product" onClick={() => setEditing({ product: blank(), isNew: true })} />}
+          title="Inga produkter än"
+          action={<AddButton label="Lägg till produkt" onClick={() => setEditing({ product: blank(), isNew: true })} />}
         />
       ) : (
         <>
           <div className="relative mb-3">
             <Icon name="search" size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-            <TextInput type="search" aria-label="Search products" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+            <TextInput type="search" aria-label="Sök produkter" placeholder="Sök" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
           </div>
           <div className="mb-6">
-            <Chips value={filter} onChange={setFilter} options={["All", ...used]} />
+            <Chips value={filter} onChange={setFilter} options={["All", ...used]} label={(c) => (c === "All" ? "Alla" : CATEGORY_LABEL[c as ProductCategory])} />
           </div>
 
-          {groups.length === 0 && <EmptyState title="Nothing matches" />}
+          {groups.length === 0 && <EmptyState title="Inga träffar" />}
 
           {groups.map((g) => (
-            <Section key={g.category} title={g.category}>
+            <Section key={g.category} title={CATEGORY_LABEL[g.category]}>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {g.items.map((p) => {
                   const low = p.stock <= 20;
@@ -93,10 +94,10 @@ export default function ProductsPage() {
                       </div>
                       <div className="px-3 pt-2.5 pb-3">
                         <div className="truncate font-medium">{p.name}</div>
-                        <div className="truncate text-[13px] text-muted">{p.brand || p.frequency}</div>
+                        <div className="truncate text-[13px] text-muted">{p.brand || FREQUENCY_LABEL[p.frequency]}</div>
                         <div className="mt-2.5 flex items-center gap-2">
                           <Bar value={p.stock / 100} tone={low ? "danger" : "accent"} className="flex-1" />
-                          <span className={`num text-[11px] ${low ? "text-danger" : "text-faint"}`}>{low ? "Low" : `${p.stock}%`}</span>
+                          <span className={`num text-[11px] ${low ? "text-danger" : "text-faint"}`}>{low ? "Lite kvar" : `${p.stock} %`}</span>
                         </div>
                       </div>
                     </button>
@@ -132,14 +133,14 @@ function ProductSheet({ initial, isNew, onClose }: { initial: Product; isNew: bo
   };
 
   const save = async () => {
-    if (!p.name.trim()) return toast("Give the product a name");
+    if (!p.name.trim()) return toast("Ge produkten ett namn");
     await put<Product>("products", { ...p, name: p.name.trim(), brand: p.brand.trim() });
-    toast(isNew ? "Product added" : "Saved");
+    toast(isNew ? "Produkten är tillagd" : "Sparat");
     onClose();
   };
 
   const del = async () => {
-    if (await confirmAction({ title: `Delete ${p.name}?`, body: "It is removed from your inventory. Routine steps that used it keep their text.", confirmLabel: "Delete", danger: true })) {
+    if (await confirmAction({ title: `Ta bort ${p.name}?`, body: "Produkten tas bort från din lista. Rutinsteg som använde den behåller sin text.", confirmLabel: "Ta bort", danger: true })) {
       await remove("products", p.id);
       onClose();
     }
@@ -149,16 +150,16 @@ function ProductSheet({ initial, isNew, onClose }: { initial: Product; isNew: bo
     <Sheet
       open
       onClose={onClose}
-      title={isNew ? "New product" : "Edit product"}
+      title={isNew ? "Ny produkt" : "Redigera produkt"}
       footer={
         <>
           {!isNew && (
             <Button variant="danger" onClick={del}>
-              Delete
+              Ta bort
             </Button>
           )}
           <Button variant="primary" block onClick={save}>
-            Save
+            Spara
           </Button>
         </>
       }
@@ -168,58 +169,62 @@ function ProductSheet({ initial, isNew, onClose }: { initial: Product; isNew: bo
         <div className="flex flex-wrap gap-2">
           <label role="button" className={buttonClass("secondary", "sm")}>
             <Icon name="image" size={15} />
-            {busy ? "Processing" : p.image ? "Replace photo" : "Add photo"}
+            {busy ? "Bearbetar" : p.image ? "Byt foto" : "Lägg till foto"}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} />
           </label>
           {p.image && (
             <Button variant="ghost" size="sm" onClick={() => set({ image: undefined })}>
-              Remove
+              Ta bort
             </Button>
           )}
         </div>
       </div>
 
-      <Field label="Name">
-        <TextInput value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Product name" />
+      <Field label="Namn">
+        <TextInput value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Produktens namn" />
       </Field>
-      <Field label="Brand">
-        <TextInput value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Optional" />
+      <Field label="Märke">
+        <TextInput value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Valfritt" />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Category">
+        <Field label="Kategori">
           <Select value={p.category} onChange={(e) => set({ category: e.target.value as ProductCategory })}>
             {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {CATEGORY_LABEL[c]}
+              </option>
             ))}
           </Select>
         </Field>
-        <Field label="Usage frequency">
+        <Field label="Hur ofta">
           <Select value={p.frequency} onChange={(e) => set({ frequency: e.target.value as Frequency })}>
             {FREQUENCIES.map((f) => (
-              <option key={f}>{f}</option>
+              <option key={f} value={f}>
+                {FREQUENCY_LABEL[f]}
+              </option>
             ))}
           </Select>
         </Field>
       </div>
-      <Field label="Amount per use">
-        <TextInput value={p.amountPerUse} onChange={(e) => set({ amountPerUse: e.target.value })} placeholder="e.g. Pea-sized amount" />
+      <Field label="Mängd per gång">
+        <TextInput value={p.amountPerUse} onChange={(e) => set({ amountPerUse: e.target.value })} placeholder="t.ex. en ärtstor klick" />
       </Field>
-      <Field label="Started using" hint="Optional. Intelligence compares skin entries before and after this date.">
+      <Field label="Började använda" hint="Valfritt. Analysen jämför hudanteckningar före och efter datumet.">
         <input type="date" value={p.startedOn ?? ""} onChange={(e) => set({ startedOn: e.target.value || undefined })} className={`${inputClass} num`} />
       </Field>
-      <Field label="Instructions">
-        <TextArea rows={4} value={p.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder="How you use it" />
+      <Field label="Så använder du den">
+        <TextArea rows={4} value={p.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder="Hur du använder den" />
       </Field>
       <div className="grid grid-cols-[1fr_6rem] items-start gap-4">
-        <Field label={`Remaining: ${p.stock}%`}>
-          <input type="range" min={0} max={100} step={5} value={p.stock} onChange={(e) => set({ stock: Number(e.target.value) })} className="mt-2 w-full" aria-label="Remaining quantity" />
+        <Field label={`Kvar: ${p.stock} %`}>
+          <input type="range" min={0} max={100} step={5} value={p.stock} onChange={(e) => set({ stock: Number(e.target.value) })} className="mt-2 w-full" aria-label="Mängd kvar" />
         </Field>
-        <Field label="Owned">
+        <Field label="Antal">
           <TextInput type="number" inputMode="numeric" min={0} max={99} value={p.units} onChange={(e) => set({ units: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })} className="num" />
         </Field>
       </div>
-      <Field label="Notes">
-        <TextArea value={p.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Optional" />
+      <Field label="Anteckningar">
+        <TextArea value={p.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Valfritt" />
       </Field>
     </Sheet>
   );

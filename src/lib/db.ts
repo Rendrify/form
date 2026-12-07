@@ -1,4 +1,5 @@
 import { openDB, type IDBPDatabase } from "idb";
+import { TRANSLATED_STORES, translateRow } from "./migrate";
 import { seedGrooming, seedHairRoutines, seedProducts, seedRoutines } from "./seed";
 
 export const STORES = [
@@ -39,15 +40,22 @@ async function seedIfNeeded(db: IDBPDatabase) {
 function getDB(): Promise<IDBPDatabase> {
   if (!dbPromise) {
     // Version 2 added experiments, plans and changes. Existing data is untouched.
-    dbPromise = openDB(DB_NAME, 2, {
+    // Version 3 moved untouched starter text to Swedish.
+    dbPromise = openDB(DB_NAME, 3, {
       // A newer version of FORM opened elsewhere: release the database so it can upgrade.
       blocking(_current, _blocked, event) {
         (event.target as IDBDatabase).close();
         location.reload();
       },
-      upgrade(db) {
+      async upgrade(db, oldVersion, _newVersion, tx) {
         for (const s of STORES) {
           if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" });
+        }
+        if (oldVersion === 0 || oldVersion >= 3) return;
+        for (const s of TRANSLATED_STORES) {
+          for (let cursor = await tx.objectStore(s).openCursor(); cursor; cursor = await cursor.continue()) {
+            await cursor.update(translateRow(s, cursor.value as Row));
+          }
         }
       },
     }).then(async (db) => {
@@ -179,7 +187,8 @@ export async function importAll(backup: Backup): Promise<void> {
     if (!rows && (s === "photos" || s === "photoData")) continue;
     const os = tx.objectStore(s);
     os.clear();
-    for (const row of rows ?? []) os.put(row);
+    // A backup made before the app was Swedish still holds the English starter text.
+    for (const row of rows ?? []) os.put(translateRow(s, row));
   }
   tx.objectStore("kv").put({ id: "meta", seeded: true, seededAt: Date.now() });
   tx.objectStore("kv").delete("pin");

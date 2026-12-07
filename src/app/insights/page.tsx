@@ -12,8 +12,8 @@ import { useIntelligence } from "@/lib/intelligence/useIntelligence";
 
 type Tab = "findings" | "experiment" | "week";
 const TABS = [
-  { value: "week", label: "Weekly review" },
-  { value: "findings", label: "Findings" },
+  { value: "week", label: "Vecka" },
+  { value: "findings", label: "Iakttagelser" },
   { value: "experiment", label: "Experiment" },
 ] as const;
 
@@ -31,7 +31,7 @@ export default function InsightsPage() {
     sessionStorage.setItem("form-insights-tab", t);
   };
 
-  const header = <PageHeader title="Intelligence" eyebrow="Worked out on this device" />;
+  const header = <PageHeader title="Analys" eyebrow="Räknas ut på den här enheten" />;
   if (!intel) {
     return (
       <>
@@ -57,9 +57,9 @@ export default function InsightsPage() {
       {tab === "findings" && (
         <>
           {[
-            { title: "Hair", items: hair },
-            { title: "Routines", items: habits },
-            { title: "Skin", items: skin },
+            { title: "Hår", items: hair },
+            { title: "Rutiner", items: habits },
+            { title: "Hud", items: skin },
           ].map((g) => (
             <Section key={g.title} title={g.title}>
               <div className="space-y-2">
@@ -70,7 +70,7 @@ export default function InsightsPage() {
             </Section>
           ))}
           <p className="text-[12px] leading-relaxed text-faint">
-            A correlation means two things showed up together in your records. It does not show that one caused the other; an experiment gets you closer. These are not medical findings.
+            Ett samband betyder att två saker har dykt upp samtidigt i din historik. Det visar inte att det ena orsakade det andra, men ett experiment för dig närmare ett svar. Det här är inga medicinska bedömningar.
           </p>
         </>
       )}

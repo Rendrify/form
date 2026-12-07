@@ -38,21 +38,29 @@ export function startOfWeek(iso: string): string {
   return addDays(iso, -weekdayIndex(iso));
 }
 
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+
+export const LOCALE = "sv-SE";
+
+/** Swedish writes weekdays and months in lower case, except where they start a line. */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A number with a Swedish decimal comma. */
+export const decimal = (n: number, digits = 1) => n.toFixed(digits).replace(".", ",");
 
 export function fmt(iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
-  return fromISO(iso).toLocaleDateString("en-GB", opts);
+  return fromISO(iso).toLocaleDateString(LOCALE, opts);
 }
 
 export function fmtLong(iso: string): string {
-  return fmt(iso, { weekday: "long", day: "numeric", month: "long" });
+  return capitalize(fmt(iso, { weekday: "long", day: "numeric", month: "long" }));
 }
 
 export function relDay(iso: string, today: string): string {
   const d = diffDays(iso, today);
-  if (d === 0) return "Today";
-  if (d === -1) return "Yesterday";
-  if (d === 1) return "Tomorrow";
+  if (d === 0) return "I dag";
+  if (d === -1) return "I går";
+  if (d === 1) return "I morgon";
   return fmt(iso, { day: "numeric", month: "short", year: fromISO(iso).getFullYear() === fromISO(today).getFullYear() ? undefined : "numeric" });
 }
 

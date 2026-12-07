@@ -13,16 +13,16 @@ import { BeforeAfter, ProposalCard } from "./cards";
 export function experimentProposals(data: Dataset, experiments: Experiment[], dismissed: string[]): Proposal[] {
   return experiments
     .filter((e) => e.status === "completed" && e.hair && hairResult(e, data.hairLogs).winner === "B")
-    .flatMap((e) => hairProposals(data, e.hair!.baseRoutineId, e.hair!.productId, e.hair!.action, `Your experiment “${e.title}” favoured this version.`))
+    .flatMap((e) => hairProposals(data, e.hair!.baseRoutineId, e.hair!.productId, e.hair!.action, `Ditt experiment ”${e.title}” talade för den här versionen.`))
     .filter((p) => !dismissed.includes(p.key));
 }
 
 function Details({ e }: { e: Pick<Experiment, "variable" | "constants"> }) {
   return (
     <>
-      <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">The one thing that changes</p>
+      <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Det enda som ändras</p>
       <p className="mt-1 text-[14px]">{e.variable}</p>
-      <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Keep the same</p>
+      <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Håll detta likadant</p>
       <ul className="mt-1 space-y-1 text-[13px] text-muted">
         {e.constants.map((c) => (
           <li key={c} className="border-l border-line pl-2.5">
@@ -42,24 +42,24 @@ function Active({ e, data }: { e: Experiment; data: Dataset }) {
 
   const finish = async () => {
     await endExperiment(e, data.today, "completed", summary);
-    toast("Experiment saved");
+    toast("Experimentet är sparat");
   };
 
   const stop = async () => {
-    if (!(await confirmAction({ title: "Stop this experiment?", body: "No result is recorded.", confirmLabel: "Stop" }))) return;
-    await endExperiment(e, data.today, "stopped", "Stopped before a result");
+    if (!(await confirmAction({ title: "Avbryta experimentet?", body: "Inget resultat sparas.", confirmLabel: "Avbryt experimentet" }))) return;
+    await endExperiment(e, data.today, "stopped", "Avbrutet före resultat");
   };
 
   const revert = async () => {
     const ok = e.changeId ? await undoChange(e.changeId) : false;
-    if (!ok) return toast("The routine was edited since. Change the time in Edit routines.");
-    await endExperiment(e, data.today, done ? "completed" : "stopped", `${done ? summary : "Stopped before a result."} Change reverted.`);
-    toast("Routine restored");
+    if (!ok) return toast("Rutinen har ändrats sedan dess. Ändra tiden under Redigera rutiner.");
+    await endExperiment(e, data.today, done ? "completed" : "stopped", `${done ? summary : "Avbrutet före resultat."} Ändringen är återställd.`);
+    toast("Rutinen är återställd");
   };
 
   return (
     <article className="rounded-lg border border-accent bg-surface px-3.5 py-3">
-      <p className="text-[12px] text-accent">Running since {fmt(e.startDate)}</p>
+      <p className="text-[12px] text-accent">Pågår sedan {fmt(e.startDate)}</p>
       <h3 className="mt-1 text-[17px] font-semibold leading-snug tracking-[-0.01em]">{e.title}</h3>
       <Details e={e} />
 
@@ -81,34 +81,34 @@ function Active({ e, data }: { e: Experiment; data: Dataset }) {
 
       <p className="mt-3 border-t border-line pt-3 text-[14px]">{summary}</p>
       {hair?.excluded.length ? (
-        <p className="mt-1 text-[12px] text-faint">Not counted: {hair.excluded.map((x) => `${fmt(x.log.date)} (${x.reason})`).join(", ")}.</p>
+        <p className="mt-1 text-[12px] text-faint">Räknas inte: {hair.excluded.map((x) => `${fmt(x.log.date)} (${x.reason})`).join(", ")}.</p>
       ) : null}
       {hair?.caveats.map((c) => (
         <p key={c} className="mt-1 text-[12px] text-faint">
           {c}
         </p>
       ))}
-      {habit && done && <p className="mt-1 text-[12px] text-faint">A before-and-after comparison. Other things in your week may have changed too.</p>}
+      {habit && done && <p className="mt-1 text-[12px] text-faint">En jämförelse före och efter. Annat i din vecka kan också ha förändrats.</p>}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {hair && !done && (
           <Link href="/hair" className={buttonClass("primary", "sm")}>
-            Log version {nextArm(e, data.hairLogs)} in Hair Lab
+            Logga version {nextArm(e, data.hairLogs)} i Hårlabbet
           </Link>
         )}
         {done && (
           <Button size="sm" variant="primary" onClick={finish}>
-            {e.habit ? "Keep the change" : "Finish and save"}
+            {e.habit ? "Behåll ändringen" : "Avsluta och spara"}
           </Button>
         )}
         {e.habit && (
           <Button size="sm" onClick={revert}>
-            Restore the old time
+            Återställ den gamla tiden
           </Button>
         )}
         {!done && (
           <Button size="sm" variant="ghost" onClick={stop}>
-            Stop
+            Avbryt
           </Button>
         )}
       </div>
@@ -125,7 +125,7 @@ export function ExperimentPanel({ data, experiments, dismissed }: { data: Datase
   return (
     <>
       {proposals.length > 0 && (
-        <Section title="Awaiting your approval">
+        <Section title="Väntar på ditt godkännande">
           <div className="space-y-2">
             {proposals.map((p) => (
               <ProposalCard key={p.key} proposal={p} data={data} dismissed={dismissed} />
@@ -134,7 +134,7 @@ export function ExperimentPanel({ data, experiments, dismissed }: { data: Datase
         </Section>
       )}
 
-      <Section title={active ? "Current experiment" : "Suggested experiment"}>
+      <Section title={active ? "Pågående experiment" : "Föreslaget experiment"}>
         {active ? (
           <Active e={active} data={data} />
         ) : next?.type === "experiment" ? (
@@ -145,19 +145,19 @@ export function ExperimentPanel({ data, experiments, dismissed }: { data: Datase
             {next.draft.habit && (
               <>
                 <BeforeAfter before={next.draft.habit.before} after={next.draft.habit.after} />
-                <p className="mt-2 text-[12px] text-faint">Starting it edits your routine. You can undo it at any time.</p>
+                <p className="mt-2 text-[12px] text-faint">När det startar ändras din rutin. Du kan ångra när som helst.</p>
               </>
             )}
             <div className="mt-3 flex gap-2">
               <Button
                 size="sm"
                 variant="primary"
-                onClick={async () => toast((await startExperiment(data, next.draft)) ? "Experiment started" : "This no longer applies")}
+                onClick={async () => toast((await startExperiment(data, next.draft)) ? "Experimentet har startat" : "Förslaget gäller inte längre")}
               >
-                {next.draft.habit ? "Approve and start" : "Start experiment"}
+                {next.draft.habit ? "Godkänn och starta" : "Starta experiment"}
               </Button>
               <Button size="sm" onClick={() => void dismiss(dismissed, next.draft.key)}>
-                Not this one
+                Inte det här
               </Button>
             </div>
           </article>
@@ -167,24 +167,24 @@ export function ExperimentPanel({ data, experiments, dismissed }: { data: Datase
             body={next.detail}
             action={
               <Link href="/hair" className={buttonClass("primary", "sm")}>
-                Open Hair Lab
+                Öppna Hårlabbet
               </Link>
             }
           />
         ) : (
-          <EmptyState title="Nothing to test right now" body="Keep logging. A suggestion appears when your records point to something worth checking." />
+          <EmptyState title="Inget att testa just nu" body="Fortsätt logga. Ett förslag dyker upp när din historik pekar på något värt att kontrollera." />
         )}
         {dismissed.length > 0 && !active && (
           <div className="mt-2 text-right">
             <Button size="sm" variant="ghost" onClick={() => void restoreDismissed()}>
-              Show dismissed suggestions again
+              Visa avfärdade förslag igen
             </Button>
           </div>
         )}
       </Section>
 
       {past.length > 0 && (
-        <Section title="Past experiments">
+        <Section title="Tidigare experiment">
           <Group>
             {past.map((e) => (
               <div key={e.id} className="px-3.5 py-3">

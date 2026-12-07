@@ -35,44 +35,44 @@ export function PinSettings() {
   const [mode, setMode] = useState<Mode | null>(null);
 
   return (
-    <Section title="Privacy lock">
+    <Section title="Sekretesslås">
       <Group>
-        <Row title="PIN lock" body={hasPin ? "On. FORM asks for your PIN when it opens." : "Off"}>
+        <Row title="PIN-lås" body={hasPin ? "På. FORM frågar efter din PIN när appen öppnas." : "Av"}>
           {hasPin ? (
             <div className="flex gap-2">
               <Button size="sm" onClick={() => setMode("change")}>
-                Change
+                Byt
               </Button>
               <Button size="sm" variant="danger" onClick={() => setMode("off")}>
-                Turn off
+                Stäng av
               </Button>
             </div>
           ) : (
             <Button size="sm" onClick={() => setMode("set")}>
-              Set PIN
+              Ange PIN
             </Button>
           )}
         </Row>
         {hasPin && (
           <>
-            <Row title="Lock after leaving the app">
-              <Select aria-label="Lock after" value={settings.lockAfter} onChange={(e) => void saveSettings(settings, { lockAfter: Number(e.target.value) })} className="w-[8.5rem]">
-                <option value={0}>Immediately</option>
-                <option value={1}>1 minute</option>
-                <option value={5}>5 minutes</option>
-                <option value={15}>15 minutes</option>
+            <Row title="Lås när du lämnar appen">
+              <Select aria-label="Lås efter" value={settings.lockAfter} onChange={(e) => void saveSettings(settings, { lockAfter: Number(e.target.value) })} className="w-[8.5rem]">
+                <option value={0}>Direkt</option>
+                <option value={1}>1 minut</option>
+                <option value={5}>5 minuter</option>
+                <option value={15}>15 minuter</option>
               </Select>
             </Row>
-            <Row title="Lock now">
+            <Row title="Lås nu">
               <Button size="sm" onClick={lock}>
-                Lock
+                Lås
               </Button>
             </Row>
           </>
         )}
       </Group>
       <p className="mt-2 text-[12px] leading-relaxed text-faint">
-        The PIN keeps FORM closed to someone picking up your unlocked phone. It does not encrypt the data stored on this device, and it cannot be recovered if forgotten. Your phone&apos;s own passcode remains the main protection.
+        PIN-koden håller FORM stängt för den som tar upp din olåsta telefon. Den krypterar inte datan på enheten och går inte att återställa om du glömmer den. Telefonens egen kod är fortfarande det viktigaste skyddet.
       </p>
       {mode && <PinSheet mode={mode} onClose={() => setMode(null)} />}
     </Section>
@@ -89,18 +89,18 @@ function PinSheet({ mode, onClose }: { mode: Mode; onClose: () => void }) {
 
   const submit = async () => {
     setError("");
-    if (mode !== "set" && !(await checkPin(current))) return setError("Current PIN is not right.");
+    if (mode !== "set" && !(await checkPin(current))) return setError("Nuvarande PIN stämmer inte.");
     if (mode === "off") {
       await clearPin();
-      toast("PIN lock turned off");
+      toast("PIN-låset är avstängt");
       return onClose();
     }
-    if (!validPin(next)) return setError(`Use ${PIN_MIN} to ${PIN_MAX} digits.`);
-    if (next !== confirm) return setError("The two PINs do not match.");
+    if (!validPin(next)) return setError(`Använd ${PIN_MIN} till ${PIN_MAX} siffror.`);
+    if (next !== confirm) return setError("PIN-koderna stämmer inte överens.");
     setBusy(true);
     await setPin(next);
     setBusy(false);
-    toast(mode === "set" ? "PIN lock on" : "PIN changed");
+    toast(mode === "set" ? "PIN-låset är på" : "PIN-koden är bytt");
     onClose();
   };
 
@@ -108,25 +108,25 @@ function PinSheet({ mode, onClose }: { mode: Mode; onClose: () => void }) {
     <Sheet
       open
       onClose={onClose}
-      title={mode === "set" ? "Set PIN" : mode === "change" ? "Change PIN" : "Turn off PIN lock"}
+      title={mode === "set" ? "Ange PIN" : mode === "change" ? "Byt PIN" : "Stäng av PIN-låset"}
       footer={
         <Button variant={mode === "off" ? "danger" : "primary"} block disabled={busy} onClick={submit}>
-          {mode === "off" ? "Turn off" : "Save PIN"}
+          {mode === "off" ? "Stäng av" : "Spara PIN"}
         </Button>
       }
     >
       {mode !== "set" && (
-        <Field label="Current PIN">
-          <TextInput {...pinInput} aria-label="Current PIN" value={current} onChange={(e) => setCurrent(digits(e.target.value))} />
+        <Field label="Nuvarande PIN">
+          <TextInput {...pinInput} aria-label="Nuvarande PIN" value={current} onChange={(e) => setCurrent(digits(e.target.value))} />
         </Field>
       )}
       {mode !== "off" && (
         <>
-          <Field label="New PIN" hint={`${PIN_MIN} to ${PIN_MAX} digits`}>
-            <TextInput {...pinInput} aria-label="New PIN" value={next} onChange={(e) => setNext(digits(e.target.value))} />
+          <Field label="Ny PIN" hint={`${PIN_MIN} till ${PIN_MAX} siffror`}>
+            <TextInput {...pinInput} aria-label="Ny PIN" value={next} onChange={(e) => setNext(digits(e.target.value))} />
           </Field>
-          <Field label="Repeat new PIN">
-            <TextInput {...pinInput} aria-label="Repeat new PIN" value={confirm} onChange={(e) => setConfirm(digits(e.target.value))} />
+          <Field label="Upprepa ny PIN">
+            <TextInput {...pinInput} aria-label="Upprepa ny PIN" value={confirm} onChange={(e) => setConfirm(digits(e.target.value))} />
           </Field>
         </>
       )}

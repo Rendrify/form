@@ -25,117 +25,117 @@ export function seedProducts(): Product[] {
       name: "Sidekick ZERO",
       brand: "By Vilain",
       category: "Hair styling",
-      amountPerUse: "4–6 sprays",
+      amountPerUse: "4–6 sprayningar",
       frequency: "Daily",
       instructions:
-        "Pre-styler. Spray evenly through towel-dried hair from about 20 cm, roots to ends. Work it through with your fingers, then blow-dry into shape. It builds the foundation for volume and texture before a finishing product.",
+        "Förstyling. Spraya jämnt i handdukstorrt hår från ungefär 20 cm, från rötter till toppar. Arbeta in med fingrarna och föna i form. Ger grunden för volym och textur före slutprodukten.",
     }, 0),
     product({
       id: "p-dynamite",
       name: "Dynamite Clay",
       brand: "By Vilain",
       category: "Hair styling",
-      amountPerUse: "Pea-sized amount",
+      amountPerUse: "En ärtstor klick",
       frequency: "Daily",
       instructions:
-        "Matte clay. Take a pea-sized amount and rub it between your palms until it warms and spreads evenly. Apply to fully dry hair from back to front, roots first, then shape. Add more in small amounts rather than starting with too much.",
+        "Matt lera. Ta en ärtstor klick och gnugga mellan handflatorna tills den blir varm och jämnt fördelad. Applicera i helt torrt hår bakifrån och framåt, rötterna först, och forma sedan. Lägg hellre till lite i taget än att börja med för mycket.",
     }, 1),
     product({
       id: "p-silverfox",
       name: "Silver Fox",
       brand: "By Vilain",
       category: "Hair styling",
-      amountPerUse: "Pea-sized amount",
+      amountPerUse: "En ärtstor klick",
       frequency: "Several times a week",
       instructions:
-        "Styling wax. Warm a pea-sized amount between your palms until it turns clear. Work through dry hair from back to front, starting at the roots, then define the shape with your fingertips.",
+        "Stylingvax. Värm en ärtstor klick mellan handflatorna tills den blir genomskinlig. Arbeta in i torrt hår bakifrån och framåt, börja vid rötterna, och definiera formen med fingertopparna.",
     }, 2),
     product({
       id: "p-pomade",
       name: "Heavy Hold Pomade",
       brand: "American Crew",
       category: "Hair styling",
-      amountPerUse: "Fingertip-sized amount",
+      amountPerUse: "En fingertoppsstor klick",
       frequency: "Occasionally",
       instructions:
-        "Work a fingertip-sized amount between your palms. Apply to damp hair for a slicker, shinier finish, or to dry hair for firmer hold. Comb or brush into place.",
+        "Arbeta en fingertoppsstor klick mellan handflatorna. Använd i fuktigt hår för en slätare och blankare finish, eller i torrt hår för fastare stadga. Kamma eller borsta på plats.",
     }, 3),
     product({
       id: "p-mousse",
       name: "Ultra Strong Mousse",
       brand: "Cien",
       category: "Hair styling",
-      amountPerUse: "Golf-ball-sized amount",
+      amountPerUse: "En klick stor som en golfboll",
       frequency: "Occasionally",
       instructions:
-        "Shake the can and dispense upside down. Distribute through damp hair, concentrating on the roots, then blow-dry for lift.",
+        "Skaka flaskan och tryck ut den upp och ned. Fördela i fuktigt hår, mest vid rötterna, och föna för lyft.",
     }, 4),
     product({
       id: "p-taft",
       name: "Gel",
       brand: "Taft",
       category: "Hair styling",
-      amountPerUse: "Coin-sized amount",
+      amountPerUse: "En klick stor som ett mynt",
       frequency: "Occasionally",
       instructions:
-        "Spread a coin-sized amount between your palms. Apply to damp or dry hair, style, then leave it to set without touching.",
+        "Fördela en klick stor som ett mynt mellan handflatorna. Använd i fuktigt eller torrt hår, styla och låt torka utan att röra.",
     }, 5),
     product({
       id: "p-powder",
-      name: "Texture Powder",
+      name: "Texturpuder",
       category: "Hair styling",
-      amountPerUse: "2–3 light shakes",
+      amountPerUse: "2–3 lätta skakningar",
       frequency: "Occasionally",
       instructions:
-        "Shake lightly onto the roots of dry hair, or into your palms first, then massage in for lift and grip. Use sparingly; it builds quickly.",
+        "Skaka lätt vid rötterna i torrt hår, eller i handflatorna först, och massera in för lyft och grepp. Använd sparsamt, effekten byggs upp snabbt.",
     }, 6),
     product({
       id: "p-elnett",
       name: "Elnett Extra Strong",
       brand: "L'Oréal",
       category: "Hair styling",
-      amountPerUse: "2–3 short bursts",
+      amountPerUse: "2–3 korta sprutningar",
       frequency: "Daily",
       instructions:
-        "Hairspray. Hold the can about 30 cm from your head and spray in short bursts over the finished style. Brushes out at the end of the day.",
+        "Hårspray. Håll flaskan ungefär 30 cm från huvudet och spraya i korta sprutningar över den färdiga frisyren. Borstas ur på kvällen.",
     }, 7),
     product({
       id: "p-noflake",
       name: "No Flake Shampoo",
       brand: "By Vilain",
       category: "Hair care",
-      amountPerUse: "Coin-sized amount",
+      amountPerUse: "En klick stor som ett mynt",
       frequency: "Several times a week",
       instructions:
-        "Massage into wet hair and scalp for about a minute, leave briefly, then rinse thoroughly.",
+        "Massera in i blött hår och hårbotten i ungefär en minut, låt verka en kort stund och skölj ur noga.",
     }, 8),
     product({
       id: "p-conditioner",
       name: "Apple Fresh Conditioner",
       brand: "Head & Shoulders",
       category: "Hair care",
-      amountPerUse: "Coin-sized amount",
+      amountPerUse: "En klick stor som ett mynt",
       frequency: "Several times a week",
       instructions:
-        "After shampooing, apply to mid-lengths and ends. Leave for 1–2 minutes, then rinse.",
+        "Efter schampot, applicera i längder och toppar. Låt verka 1–2 minuter och skölj ur.",
     }, 9),
     product({
       id: "p-hairdryer",
-      name: "Hairdryer",
+      name: "Hårtork",
       category: "Tools",
-      amountPerUse: "3–5 minutes",
+      amountPerUse: "3–5 minuter",
       frequency: "Daily",
       instructions:
-        "Medium heat, high airflow. Dry the roots first while lifting them, then direct the air in the direction of the final style. Finish with a cool shot to set.",
+        "Medelvärme, starkt luftflöde. Torka rötterna först medan du lyfter dem, och rikta sedan luften dit frisyren ska ligga. Avsluta med kalluft för att fixera.",
     }, 10),
     product({
       id: "p-brush",
-      name: "Skeleton Brush",
+      name: "Skelettborste",
       category: "Tools",
       amountPerUse: "",
       frequency: "Daily",
       instructions:
-        "Vented brush for blow-drying. Lift at the roots and follow the brush with the dryer to build volume and direction.",
+        "Ventilerad fönborste. Lyft vid rötterna och följ borsten med hårtorken för att bygga volym och riktning.",
     }, 11),
   ];
 }
@@ -144,7 +144,7 @@ export function seedRoutines(): Routine[] {
   return [
     {
       id: "r-morning",
-      name: "Morning",
+      name: "Morgon",
       time: "09:00",
       days: ALL_DAYS,
       enabled: true,
@@ -152,77 +152,77 @@ export function seedRoutines(): Routine[] {
       steps: [
         {
           id: "m1",
-          title: "Wash or rinse hair",
+          title: "Tvätta eller skölj håret",
           detail:
-            "On wash days, massage a coin-sized amount of shampoo into the scalp for about a minute and rinse thoroughly. On other days, rinse with lukewarm water only to reset yesterday's style.",
+            "På tvättdagar: massera in en klick schampo stor som ett mynt i hårbotten i ungefär en minut och skölj noga. Andra dagar: skölj bara med ljummet vatten för att nollställa gårdagens frisyr.",
           productId: "p-noflake",
-          quantity: "Coin-sized amount (wash days)",
+          quantity: "En klick stor som ett mynt (tvättdagar)",
           durationMin: 3,
         },
         {
           id: "m2",
-          title: "Condition",
+          title: "Använd balsam",
           detail:
-            "Wash days only. Apply to mid-lengths and ends, keep it off the roots so they stay light. Leave for 1–2 minutes and rinse.",
+            "Bara tvättdagar. Applicera i längder och toppar, inte vid rötterna, så att de förblir lätta. Låt verka 1–2 minuter och skölj ur.",
           productId: "p-conditioner",
-          quantity: "Coin-sized amount",
+          quantity: "En klick stor som ett mynt",
           durationMin: 2,
         },
         {
           id: "m3",
-          title: "Towel-dry",
+          title: "Handdukstorka",
           detail:
-            "Press and squeeze with a towel rather than rubbing. Stop when hair is damp, not dripping.",
+            "Tryck och krama ur med handduken i stället för att gnugga. Sluta när håret är fuktigt men inte droppar.",
           durationMin: 1,
         },
         {
           id: "m4",
-          title: "Pre-style",
+          title: "Förstyling",
           detail:
-            "Spray evenly from about 20 cm, roots to ends, covering the front, crown and sides. Rake through with your fingers so it is evenly distributed.",
+            "Spraya jämnt från ungefär 20 cm, från rötter till toppar, framtill, på hjässan och i sidorna. Dra igenom med fingrarna så att det fördelas jämnt.",
           productId: "p-sidekick",
-          quantity: "4–6 sprays",
+          quantity: "4–6 sprayningar",
           durationMin: 1,
         },
         {
           id: "m5",
-          title: "Blow-dry for shape",
+          title: "Föna i form",
           detail:
-            "Medium heat, high airflow. Dry the roots first, lifting them with the skeleton brush against the direction they fall. Once about 80% dry, direct the hair into its final shape. Finish with 15 seconds of cool air to set.",
+            "Medelvärme, starkt luftflöde. Torka rötterna först och lyft dem med skelettborsten mot den riktning de faller. När håret är ungefär 80 % torrt, styr det till sin slutliga form. Avsluta med 15 sekunders kalluft för att fixera.",
           productId: "p-hairdryer",
-          quantity: "With skeleton brush",
+          quantity: "Med skelettborste",
           durationMin: 5,
         },
         {
           id: "m6",
-          title: "Apply clay",
+          title: "Applicera lera",
           detail:
-            "Hair must be completely dry. Rub a pea-sized amount between your palms until it is warm and evenly spread. Apply back to front, working it into the roots first, then through the lengths. Add a second small amount only if needed.",
+            "Håret måste vara helt torrt. Gnugga en ärtstor klick mellan handflatorna tills den är varm och jämnt fördelad. Applicera bakifrån och framåt, först vid rötterna och sedan ut i längderna. Lägg till lite mer bara om det behövs.",
           productId: "p-dynamite",
-          quantity: "Pea-sized amount",
+          quantity: "En ärtstor klick",
           durationMin: 2,
         },
         {
           id: "m7",
-          title: "Define",
+          title: "Forma",
           detail:
-            "Shape the front and sides with your fingertips. Pinch and twist small sections for texture. Check the profile and the back in a mirror.",
+            "Forma framsidan och sidorna med fingertopparna. Nyp och vrid små slingor för textur. Kontrollera profilen och baksidan i spegeln.",
           durationMin: 1,
         },
         {
           id: "m8",
-          title: "Set",
+          title: "Fixera",
           detail:
-            "Hold the can about 30 cm away and use short bursts over the finished style. Do not touch for a few seconds while it dries.",
+            "Håll flaskan ungefär 30 cm bort och spraya korta sprutningar över den färdiga frisyren. Rör inte håret på några sekunder medan det torkar.",
           productId: "p-elnett",
-          quantity: "2–3 short bursts",
+          quantity: "2–3 korta sprutningar",
           durationMin: 1,
         },
       ],
     },
     {
       id: "r-evening",
-      name: "Evening",
+      name: "Kväll",
       time: "00:30",
       days: ALL_DAYS,
       enabled: true,
@@ -230,46 +230,46 @@ export function seedRoutines(): Routine[] {
       steps: [
         {
           id: "e1",
-          title: "Brush out product",
+          title: "Borsta ur produkterna",
           detail:
-            "Brush through from roots to ends to loosen hairspray and clay before rinsing.",
+            "Borsta igenom från rötter till toppar för att lösa upp hårspray och lera innan du sköljer.",
           productId: "p-brush",
           durationMin: 1,
         },
         {
           id: "e2",
-          title: "Rinse hair",
+          title: "Skölj håret",
           detail:
-            "Rinse with warm water, working your fingertips through the scalp until the product is out. On scheduled wash days, shampoo and condition here instead of in the morning if you prefer.",
+            "Skölj med varmt vatten och massera hårbotten med fingertopparna tills produkten är borta. På tvättdagar kan du schamponera och använda balsam här i stället för på morgonen.",
           durationMin: 3,
         },
         {
           id: "e3",
-          title: "Dry before bed",
+          title: "Torka innan du lägger dig",
           detail:
-            "Towel-dry, then rough-dry on low heat until the roots are dry. Going to bed with wet hair tends to flatten it for the next morning.",
+            "Handdukstorka och föna sedan på låg värme tills rötterna är torra. Om du går och lägger dig med blött hår brukar det ligga platt nästa morgon.",
           productId: "p-hairdryer",
-          quantity: "Low heat",
+          quantity: "Låg värme",
           durationMin: 3,
         },
         {
           id: "e4",
-          title: "Skincare",
+          title: "Hudvård",
           detail:
-            "Use your own products here. Add them under Products, then link them to this step from Edit routines.",
+            "Använd dina egna produkter här. Lägg till dem under Produkter och koppla dem sedan till steget under Redigera rutiner.",
           durationMin: 3,
         },
         {
           id: "e5",
-          title: "Brush and floss",
-          detail: "Two minutes of brushing, then floss.",
+          title: "Borsta tänderna och använd tandtråd",
+          detail: "Borsta i två minuter och använd sedan tandtråd.",
           durationMin: 3,
         },
         {
           id: "e6",
-          title: "Log the day",
+          title: "Logga dagen",
           detail:
-            "Record how today's style held up in Hair Lab, and add a skin entry if anything changed.",
+            "Notera i Hårlabbet hur dagens frisyr höll, och lägg till en hudanteckning om något har förändrats.",
           durationMin: 1,
         },
       ],
@@ -280,10 +280,10 @@ export function seedRoutines(): Routine[] {
 export function seedGrooming(): GroomingTask[] {
   const t = now();
   return [
-    { id: "g-shave", name: "Shave", intervalDays: 2, history: [], notes: "", createdAt: t },
-    { id: "g-hairwash", name: "Hair wash", intervalDays: 2, history: [], notes: "", createdAt: t + 1 },
-    { id: "g-brows", name: "Eyebrow maintenance", intervalDays: 14, history: [], notes: "", createdAt: t + 2 },
-    { id: "g-haircut", name: "Haircut", intervalDays: 28, history: [], notes: "", createdAt: t + 3 },
+    { id: "g-shave", name: "Rakning", intervalDays: 2, history: [], notes: "", createdAt: t },
+    { id: "g-hairwash", name: "Hårtvätt", intervalDays: 2, history: [], notes: "", createdAt: t + 1 },
+    { id: "g-brows", name: "Ögonbrynsvård", intervalDays: 14, history: [], notes: "", createdAt: t + 2 },
+    { id: "g-haircut", name: "Klippning", intervalDays: 28, history: [], notes: "", createdAt: t + 3 },
   ];
 }
 
@@ -292,40 +292,40 @@ export function seedHairRoutines(): HairRoutine[] {
   return [
     {
       id: "h-matte",
-      name: "Matte texture",
+      name: "Matt textur",
       hairState: "Towel-dried",
       products: [
-        { productId: "p-sidekick", quantity: "5 sprays" },
-        { productId: "p-dynamite", quantity: "Pea-sized amount" },
-        { productId: "p-elnett", quantity: "2 short bursts" },
+        { productId: "p-sidekick", quantity: "5 sprayningar" },
+        { productId: "p-dynamite", quantity: "En ärtstor klick" },
+        { productId: "p-elnett", quantity: "2 korta sprutningar" },
       ],
       technique:
-        "Pre-style on towel-dried hair, blow-dry with the skeleton brush lifting at the roots, then clay on fully dry hair. Finish with hairspray.",
+        "Förstyla handdukstorrt hår, föna med skelettborsten och lyft vid rötterna, och använd sedan lera i helt torrt hår. Avsluta med hårspray.",
       createdAt: t,
     },
     {
       id: "h-volume",
-      name: "Volume",
+      name: "Volym",
       hairState: "Damp",
       products: [
-        { productId: "p-mousse", quantity: "Golf-ball-sized amount" },
-        { productId: "p-silverfox", quantity: "Pea-sized amount" },
-        { productId: "p-powder", quantity: "2 light shakes" },
+        { productId: "p-mousse", quantity: "En klick stor som en golfboll" },
+        { productId: "p-silverfox", quantity: "En ärtstor klick" },
+        { productId: "p-powder", quantity: "2 lätta skakningar" },
       ],
       technique:
-        "Mousse at the roots on damp hair, blow-dry upwards and back. Wax through dry hair, then texture powder at the crown for lift.",
+        "Mousse vid rötterna i fuktigt hår, föna uppåt och bakåt. Vax i torrt hår och sedan texturpuder på hjässan för lyft.",
       createdAt: t + 1,
     },
     {
       id: "h-slick",
-      name: "Slick",
+      name: "Slickad",
       hairState: "Damp",
       products: [
-        { productId: "p-pomade", quantity: "Fingertip-sized amount" },
-        { productId: "p-elnett", quantity: "2 short bursts" },
+        { productId: "p-pomade", quantity: "En fingertoppsstor klick" },
+        { productId: "p-elnett", quantity: "2 korta sprutningar" },
       ],
       technique:
-        "Pomade through damp hair, comb into place and blow-dry on low in the direction of the style. Light hairspray to hold.",
+        "Pomada i fuktigt hår, kamma på plats och föna på låg värme i frisyrens riktning. Lite hårspray för stadga.",
       createdAt: t + 2,
     },
   ];

@@ -91,20 +91,25 @@ export function groomingStatus(task: GroomingTask, today: string): GroomingStatu
 }
 
 export function groomingLabel(s: GroomingStatus): string {
-  if (s.daysLeft === null) return "Not logged yet";
-  if (s.daysLeft === 0) return "Due today";
-  if (s.daysLeft < 0) return `${-s.daysLeft} ${-s.daysLeft === 1 ? "day" : "days"} overdue`;
-  if (s.daysLeft === 1) return "Due tomorrow";
-  return `Due in ${s.daysLeft} days`;
+  if (s.daysLeft === null) return "Inte loggad än";
+  if (s.daysLeft === 0) return "Dags i dag";
+  if (s.daysLeft < 0) return `${-s.daysLeft} ${-s.daysLeft === 1 ? "dag" : "dagar"} försenad`;
+  if (s.daysLeft === 1) return "Dags i morgon";
+  return `Dags om ${s.daysLeft} dagar`;
 }
 
 export function isDue(s: GroomingStatus): boolean {
   return s.daysLeft !== null && s.daysLeft <= 0;
 }
 
+/** 3:e, 21:a, 22:a, but 11:e and 12:e. */
+const ordinal = (n: number) => `${n}:${[1, 2].includes(n % 10) && ![11, 12].includes(n % 100) ? "a" : "e"}`;
+
 export function intervalLabel(days: number): string {
-  if (days === 1) return "Every day";
-  if (days === 7) return "Every week";
-  if (days % 7 === 0) return `Every ${days / 7} weeks`;
-  return `Every ${days} days`;
+  if (days === 1) return "Varje dag";
+  if (days === 2) return "Varannan dag";
+  if (days === 7) return "Varje vecka";
+  if (days === 14) return "Varannan vecka";
+  if (days % 7 === 0) return `Var ${ordinal(days / 7)} vecka`;
+  return `Var ${ordinal(days)} dag`;
 }

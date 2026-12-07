@@ -3,9 +3,9 @@ import type { SkinLog } from "../types";
 import { MIN_GROUP, NOT_CAUSE, compare, fix, plural, productName, type Dataset, type Finding } from "./core";
 
 const METRICS = [
-  { key: "redness", label: "Redness" },
-  { key: "acne", label: "Acne" },
-  { key: "dryness", label: "Dryness" },
+  { key: "redness", label: "Rodnad" },
+  { key: "acne", label: "Akne" },
+  { key: "dryness", label: "Torrhet" },
 ] as const;
 
 const WINDOW = 28;
@@ -19,7 +19,7 @@ export function introducedOn(data: Dataset, productId: string): string | null {
 }
 
 function sinceProduct(data: Dataset): Finding[] {
-  const question = "Has your skin changed since introducing a product?";
+  const question = "Har huden förändrats sedan du började med en produkt?";
   const skincare = data.products.filter((p) => p.category === "Skincare" || p.category === "Shaving");
   if (!skincare.length) {
     return [
@@ -28,8 +28,8 @@ function sinceProduct(data: Dataset): Finding[] {
         area: "skin",
         question,
         status: "insufficient",
-        headline: "No skincare or shaving products to compare",
-        detail: "Add the products you own, then tick them in skin entries. Keep logging for a few days before starting something new so there is a baseline.",
+        headline: "Inga hudvårds- eller rakprodukter att jämföra",
+        detail: "Lägg till produkterna du har och markera dem i hudanteckningarna. Logga några dagar innan du börjar med något nytt, så att det finns något att jämföra med.",
         caveats: [],
       },
     ];
@@ -50,10 +50,10 @@ function sinceProduct(data: Dataset): Finding[] {
       return {
         ...base,
         status: "insufficient" as const,
-        headline: `Not enough data about ${name}`,
+        headline: `För lite data om ${name}`,
         detail: !start
-          ? "It has not been ticked in any skin entry yet."
-          : `Needs ${MIN_GROUP} entries in the 4 weeks before ${fmt(start)} and ${MIN_GROUP} using it in the 4 weeks after. You have ${before.length} before and ${after.length} after.`,
+          ? "Den har inte markerats i någon hudanteckning än."
+          : `Kräver ${MIN_GROUP} anteckningar under de 4 veckorna före ${fmt(start)} och ${MIN_GROUP} med produkten under de 4 veckorna efter. Du har ${before.length} före och ${after.length} efter.`,
         caveats: [],
       };
     }
@@ -67,22 +67,22 @@ function sinceProduct(data: Dataset): Finding[] {
     });
     const caveats = [
       NOT_CAUSE,
-      "Season, sleep, diet, stress and shaving can all shift your skin over the same weeks.",
-      ...(others.length ? [`${others.map((o) => productName(data.products, o.id)).join(", ")} started within two weeks of it, so they cannot be separated.`] : []),
-      ...(!p.startedOn ? [`Start date taken from your first entry listing it (${fmt(start)}). If you started earlier, set the date on the product.`] : []),
+      "Årstid, sömn, mat, stress och rakning kan alla påverka huden under samma veckor.",
+      ...(others.length ? [`${others.map((o) => productName(data.products, o.id)).join(", ")} påbörjades inom två veckor från den, så de går inte att skilja åt.`] : []),
+      ...(!p.startedOn ? [`Startdatumet är taget från din första anteckning med produkten (${fmt(start)}). Började du tidigare, ange datumet på produkten.`] : []),
     ];
 
     return {
       ...base,
       status: changed.length ? ("finding" as const) : ("no-difference" as const),
       headline: changed.length
-        ? `${changed.map((r, i) => `${i ? r.label.toLowerCase() : r.label} ${r.c.gap < 0 ? "lower" : "higher"}`).join(", ")} since ${name}`
-        : `No clear change since ${name}`,
-      evidence: { kind: "correlation" as const, strength: results[0].c.strength, basis: `${before.length} entries before, ${after.length} after` },
+        ? `${changed.map((r, i) => `${i ? r.label.toLowerCase() : r.label} ${r.c.gap < 0 ? "lägre" : "högre"}`).join(", ")} sedan ${name}`
+        : `Ingen tydlig förändring sedan ${name}`,
+      evidence: { kind: "correlation" as const, strength: results[0].c.strength, basis: `${before.length} anteckningar före, ${after.length} efter` },
       rows: results.map((r) => ({
         label: r.label,
         value: `${fix(r.c.a)} → ${fix(r.c.b)}`,
-        note: r.c.clear ? (r.c.gap < 0 ? "lower" : "higher") : "no clear change",
+        note: r.c.clear ? (r.c.gap < 0 ? "lägre" : "högre") : "ingen tydlig förändring",
       })),
       caveats,
     };
@@ -90,7 +90,7 @@ function sinceProduct(data: Dataset): Finding[] {
 }
 
 function trend(data: Dataset): Finding {
-  const base = { id: "skin-trend", area: "skin" as const, question: "How has your skin moved lately?" };
+  const base = { id: "skin-trend", area: "skin" as const, question: "Hur har huden utvecklats på sistone?" };
   const within = (from: number, to: number) =>
     data.skinLogs.filter((l) => {
       const age = diffDays(data.today, l.date);
@@ -102,8 +102,8 @@ function trend(data: Dataset): Finding {
     return {
       ...base,
       status: "insufficient",
-      headline: "Not enough entries for a trend",
-      detail: `Needs ${MIN_GROUP} entries in each of the last two fortnights. You have ${plural(prior.length, "entry", "entries")} then ${recent.length}.`,
+      headline: "För få anteckningar för en trend",
+      detail: `Kräver ${MIN_GROUP} anteckningar under var och en av de två senaste tvåveckorsperioderna. Du har ${plural(prior.length, "anteckning", "anteckningar")} i den förra och ${recent.length} i den senaste.`,
       caveats: [],
     };
   }
@@ -113,11 +113,11 @@ function trend(data: Dataset): Finding {
     ...base,
     status: changed.length ? "finding" : "no-difference",
     headline: changed.length
-      ? changed.map((r, i) => `${i ? r.label.toLowerCase() : r.label} ${r.c.gap < 0 ? "down" : "up"}`).join(", ")
-      : "Steady over the last four weeks",
-    evidence: { kind: "record", basis: `${recent.length} entries against ${prior.length} the fortnight before` },
+      ? changed.map((r, i) => `${i ? r.label.toLowerCase() : r.label} ${r.c.gap < 0 ? "ned" : "upp"}`).join(", ")
+      : "Stabilt de senaste fyra veckorna",
+    evidence: { kind: "record", basis: `${recent.length} anteckningar mot ${prior.length} de två veckorna före` },
     rows: results.map((r) => ({ label: r.label, value: `${fix(r.c.a)} → ${fix(r.c.b)}` })),
-    caveats: ["This describes your ratings. It says nothing about why they moved."],
+    caveats: ["Det här beskriver dina betyg. Det säger inget om varför de ändrats."],
   };
 }
 

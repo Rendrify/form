@@ -35,7 +35,7 @@ export default function TodayPage() {
   if (!routines || !completions || !products || !tasks) {
     return (
       <>
-        <PageHeader title="Today" />
+        <PageHeader title="I dag" />
         <Loading />
       </>
     );
@@ -72,7 +72,7 @@ export default function TodayPage() {
   const markGroomed = (t: GroomingTask) => {
     if (t.history.includes(today)) return;
     void put<GroomingTask>("groomingTasks", { ...t, history: [...t.history, today].sort() });
-    toast(`${t.name} logged`);
+    toast(`${t.name} loggad`);
   };
 
   const p7 = rangeRatio(routines, comps, today, 7, dayStartHour);
@@ -88,9 +88,9 @@ export default function TodayPage() {
     <>
       <PageHeader
         eyebrow={fmtLong(date)}
-        title={date === today ? "Today" : fmt(date, { day: "numeric", month: "long" })}
+        title={date === today ? "I dag" : fmt(date, { day: "numeric", month: "long" })}
         action={
-          <Link href="/routines" aria-label="Edit routines" title="Edit routines" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted active:bg-raised">
+          <Link href="/routines" aria-label="Redigera rutiner" title="Redigera rutiner" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted active:bg-raised">
             <Icon name="edit" size={18} />
           </Link>
         }
@@ -104,18 +104,18 @@ export default function TodayPage() {
             <span className="text-[15px] text-muted">%</span>
           </span>
           <span className="num mt-1.5 text-[12px] text-muted">
-            {day.done}/{day.total} steps
+            {day.done}/{day.total} steg
           </span>
         </RingLabel>
         <div className="min-w-0 flex-1 space-y-3.5">
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="num text-[26px] font-medium leading-none">{streak}</span>
-              <span className="text-[13px] text-muted">day streak</span>
+              <span className="text-[13px] text-muted">dagar i rad</span>
             </div>
           </div>
-          <Trend label="7 days" value={p7} />
-          <Trend label="30 days" value={p30} />
+          <Trend label="7 dagar" value={p7} />
+          <Trend label="30 dagar" value={p30} />
         </div>
       </div>
 
@@ -133,7 +133,7 @@ export default function TodayPage() {
                 type="button"
                 onClick={() => select(d)}
                 aria-pressed={selected}
-                aria-label={`${fmtLong(d)}, ${p.done} of ${p.total} steps`}
+                aria-label={`${fmtLong(d)}, ${p.done} av ${p.total} steg`}
                 className={`flex flex-col items-center gap-1.5 rounded-lg border py-2.5 transition-colors ${
                   selected ? "border-line bg-surface" : "border-transparent"
                 } ${future ? "opacity-40" : ""}`}
@@ -146,17 +146,17 @@ export default function TodayPage() {
           })}
         </div>
         <div className="mt-1 flex items-center justify-between">
-          <IconButton icon="chevronLeft" label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))} />
+          <IconButton icon="chevronLeft" label="Föregående vecka" onClick={() => setWeekStart(addDays(weekStart, -7))} />
           {date !== today || weekStart !== startOfWeek(today) ? (
             <Button variant="ghost" size="sm" onClick={() => select(today)}>
-              Back to today
+              Till i dag
             </Button>
           ) : (
             <span className="text-[12px] text-faint">
               {fmt(weekStart)} – {fmt(addDays(weekStart, 6))}
             </span>
           )}
-          <IconButton icon="chevronRight" label="Next week" disabled={diffDays(addDays(weekStart, 7), today) > 0} onClick={() => setWeekStart(addDays(weekStart, 7))} />
+          <IconButton icon="chevronRight" label="Nästa vecka" disabled={diffDays(addDays(weekStart, 7), today) > 0} onClick={() => setWeekStart(addDays(weekStart, 7))} />
         </div>
       </div>
 
@@ -165,10 +165,10 @@ export default function TodayPage() {
         <Section>
           <EmptyState
             art="checklist"
-            title="No routines on this day"
+            title="Inga rutiner den här dagen"
             action={
               <Link href="/routines" className={buttonClass("primary", "sm")}>
-                Edit routines
+                Redigera rutiner
               </Link>
             }
           />
@@ -223,7 +223,7 @@ export default function TodayPage() {
                                 <span className="block truncate text-[13px] text-muted">{meta.length ? meta.join(" · ") : `${s.durationMin} min`}</span>
                               </span>
                             </button>
-                            <CheckBox round checked={checked} disabled={isFuture} onChange={() => toggleStep(r, s.id)} label={`${s.title}, step ${i + 1}`} />
+                            <CheckBox round checked={checked} disabled={isFuture} onChange={() => toggleStep(r, s.id)} label={`${s.title}, steg ${i + 1}`} />
                           </div>
                           {expanded && (
                             <p className="mt-2 pl-14 text-[14px] leading-relaxed text-fg/85">
@@ -238,12 +238,12 @@ export default function TodayPage() {
                     <div className="flex justify-end gap-1 border-t border-line px-2 py-1.5">
                       {done > 0 && (
                         <Button variant="ghost" size="sm" onClick={() => setDone(r, [])}>
-                          Reset
+                          Nollställ
                         </Button>
                       )}
                       {done < total && (
                         <Button variant="ghost" size="sm" onClick={() => setDone(r, r.steps.map((s) => s.id))}>
-                          Complete all
+                          Bocka av alla
                         </Button>
                       )}
                     </div>
@@ -257,7 +257,7 @@ export default function TodayPage() {
 
       {/* Grooming due */}
       {date === today && dueTasks.length > 0 && (
-        <Section title="Due" className="mt-6">
+        <Section title="Dags nu" className="mt-6">
           <Group className="rounded-xl">
             {dueTasks.map((t) => {
               const s = groomingStatus(t, today);
@@ -268,7 +268,7 @@ export default function TodayPage() {
                     <div className="truncate font-medium">{t.name}</div>
                     <div className={`text-[13px] ${s.daysLeft! < 0 ? "text-danger" : "text-muted"}`}>{groomingLabel(s)}</div>
                   </div>
-                  <CheckBox round checked={false} onChange={() => markGroomed(t)} label={`${t.name} done`} />
+                  <CheckBox round checked={false} onChange={() => markGroomed(t)} label={`${t.name} klar`} />
                 </div>
               );
             })}
@@ -277,7 +277,7 @@ export default function TodayPage() {
       )}
 
       {planned.length > 0 && (
-        <Section title="This week's plan" className="mt-6">
+        <Section title="Veckans plan" className="mt-6">
           <Group className="rounded-xl">
             {planned.map((item) => (
               <div key={item.id} className="flex items-center gap-3 px-3.5 py-3">
@@ -293,7 +293,7 @@ export default function TodayPage() {
       )}
 
       {/* Shortcuts to everything that is not on the tab bar */}
-      <nav aria-label="Shortcuts" className="mt-6 mb-8 grid grid-cols-4 gap-2">
+      <nav aria-label="Genvägar" className="mt-6 mb-8 grid grid-cols-4 gap-2">
         {SHORTCUTS.map((s) => (
           <Link key={s.href} href={s.href} className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface px-1 pt-3.5 pb-3 active:bg-raised">
             <Art name={s.art} size={36} className="text-fg/80" />
@@ -303,7 +303,7 @@ export default function TodayPage() {
       </nav>
 
       {/* History */}
-      <Section title="Last five weeks">
+      <Section title="Senaste fem veckorna">
         <div className="rounded-xl border border-line bg-surface p-3.5">
           <div className="mb-2 grid grid-cols-7 gap-1.5">
             {WEEKDAYS.map((w) => (
@@ -327,7 +327,7 @@ export default function TodayPage() {
                     select(d);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  aria-label={`${fmtLong(d)}: ${Math.round(ratio * 100)}% complete`}
+                  aria-label={`${fmtLong(d)}: ${Math.round(ratio * 100)} % klart`}
                   className={`relative h-8 overflow-hidden rounded-[5px] border ${d === date ? "border-fg" : "border-transparent"} ${future ? "opacity-30" : ""} bg-raised`}
                 >
                   <span className="absolute inset-0 bg-accent" style={{ opacity: future ? 0 : ratio }} />
@@ -337,11 +337,11 @@ export default function TodayPage() {
             })}
           </div>
           <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-faint">
-            0%
+            0 %
             {[0.15, 0.4, 0.7, 1].map((o) => (
               <span key={o} className="h-3 w-3 rounded-[3px] bg-accent" style={{ opacity: o }} />
             ))}
-            100%
+            100 %
           </div>
         </div>
       </Section>
@@ -350,10 +350,10 @@ export default function TodayPage() {
 }
 
 const SHORTCUTS: { href: string; label: string; art: ArtName }[] = [
-  { href: "/skin", label: "Skin", art: "skin" },
-  { href: "/grooming", label: "Grooming", art: "scissors" },
-  { href: "/goals", label: "Goals", art: "goals" },
-  { href: "/insights", label: "Insights", art: "insights" },
+  { href: "/skin", label: "Hud", art: "skin" },
+  { href: "/grooming", label: "Skötsel", art: "scissors" },
+  { href: "/goals", label: "Mål", art: "goals" },
+  { href: "/insights", label: "Analys", art: "insights" },
 ];
 
 function Trend({ label, value }: { label: string; value: number | null }) {
@@ -361,7 +361,7 @@ function Trend({ label, value }: { label: string; value: number | null }) {
     <div>
       <div className="mb-1.5 flex items-baseline justify-between text-[12px]">
         <span className="text-muted">{label}</span>
-        <span className="num">{value === null ? "–" : `${Math.round(value * 100)}%`}</span>
+        <span className="num">{value === null ? "–" : `${Math.round(value * 100)} %`}</span>
       </div>
       <Bar value={value ?? 0} className="h-1.5" />
     </div>

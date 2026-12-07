@@ -211,25 +211,25 @@ const CATEGORY_ART: Record<string, ArtName> = {
 /** Picks a container shape from the product's name, falling back to its category. */
 export function productArt(p: { name: string; category: string }): ArtName {
   const n = p.name.toLowerCase();
-  if (/dryer|drier/.test(n)) return "dryer";
-  if (/brush|comb/.test(n)) return "brush";
-  if (/razor|shaver|trimmer|blade/.test(n)) return "razor";
-  if (/scissor/.test(n)) return "scissors";
-  if (/powder|dust/.test(n)) return "powder";
-  if (/spray|elnett|mousse|foam|mist/.test(n)) return "spray";
-  if (/shampoo|conditioner|wash|cleanser|lotion/.test(n)) return "bottle";
-  if (/serum|oil|drops/.test(n)) return "dropper";
-  if (/gel|cream|tube|spf|sunscreen/.test(n)) return "tube";
-  if (/clay|pomade|paste|wax|fib(er|re)|balm/.test(n)) return "jar";
+  if (/dryer|drier|hårtork|hårfön/.test(n)) return "dryer";
+  if (/brush|comb|borste|\bkam\b/.test(n)) return "brush";
+  if (/razor|shaver|trimmer|blade|rakhyvel|rakapparat/.test(n)) return "razor";
+  if (/scissor|\bsax/.test(n)) return "scissors";
+  if (/powder|dust|puder/.test(n)) return "powder";
+  if (/spray|sprej|elnett|mousse|foam|mist|skum/.test(n)) return "spray";
+  if (/shampoo|schampo|conditioner|balsam|wash|tvätt|cleanser|rengöring|lotion/.test(n)) return "bottle";
+  if (/serum|oil|olja|drops|droppar/.test(n)) return "dropper";
+  if (/gel|cream|kräm|tube|tub\b|spf|sunscreen|solskydd/.test(n)) return "tube";
+  if (/clay|lera|pomad|paste|pasta|wax|vax|fib(er|re)|balm/.test(n)) return "jar";
   return CATEGORY_ART[p.category] ?? "jar";
 }
 
 export function groomingArt(name: string): ArtName {
   const n = name.toLowerCase();
-  if (/brow/.test(n)) return "brow";
-  if (/wash|shampoo|shower/.test(n)) return "bottle";
-  if (/shav|beard|stubble|trim/.test(n)) return "razor";
-  if (/skin|face|mask/.test(n)) return "skin";
+  if (/brow|bryn/.test(n)) return "brow";
+  if (/wash|shampoo|schampo|shower|tvätt|dusch/.test(n)) return "bottle";
+  if (/shav|rakning|raka|beard|skägg|stubb|trim/.test(n)) return "razor";
+  if (/skin|hud|face|ansikt|mask/.test(n)) return "skin";
   return "scissors";
 }
 

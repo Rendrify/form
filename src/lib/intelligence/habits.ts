@@ -104,7 +104,7 @@ export function forgottenSteps(stats: RoutineStats[]) {
     .sort((a, b) => a.done / a.days - b.done / b.days);
 }
 
-const pct = (a: number, b: number) => `${Math.round((a / b) * 100)}%`;
+const pct = (a: number, b: number) => `${Math.round((a / b) * 100)} %`;
 
 export interface TimeShift {
   routine: Routine;
@@ -140,7 +140,7 @@ export function timeShifts(data: Dataset): TimeShift[] {
 }
 
 export function habitFindings(data: Dataset): Finding[] {
-  const question = "Which routines are you forgetting?";
+  const question = "Vilka rutiner glömmer du?";
   const stats = routineStats(data);
   const ready = stats.filter((s) => s.days >= MIN_DAYS);
   if (!ready.length) {
@@ -151,18 +151,18 @@ export function habitFindings(data: Dataset): Finding[] {
         area: "routine",
         question,
         status: "insufficient",
-        headline: "Not enough history yet",
-        detail: `Needs ${MIN_DAYS} scheduled days after you first ticked a step. You have ${most}.`,
+        headline: "För lite historik än",
+        detail: `Kräver ${MIN_DAYS} schemalagda dagar efter att du först bockat av ett steg. Du har ${most}.`,
         caveats: [],
       },
     ];
   }
 
-  const caveats = ["A step counts as missed if it was not ticked, even if you did it."];
+  const caveats = ["Ett steg räknas som missat om det inte bockats av, även om du gjorde det."];
   const rows = ready.map((s) => ({
-    label: `${s.routine.name} routine`,
+    label: s.routine.name,
     value: pct(s.stepsDone, s.stepsTotal),
-    note: s.skippedDays ? `skipped entirely on ${s.skippedDays} of ${plural(s.days, "day")}` : plural(s.days, "day"),
+    note: s.skippedDays ? `helt överhoppad ${s.skippedDays} av ${plural(s.days, "dag", "dagar")}` : plural(s.days, "dag", "dagar"),
   }));
   const weak = ready.filter((s) => s.stepsDone / s.stepsTotal < FORGOTTEN).sort((a, b) => a.stepsDone / a.stepsTotal - b.stepsDone / b.stepsTotal);
   const findings: Finding[] = [
@@ -171,8 +171,8 @@ export function habitFindings(data: Dataset): Finding[] {
       area: "routine",
       question,
       status: weak.length ? "finding" : "no-difference",
-      headline: weak.length ? `${weak.map((s) => s.routine.name).join(" and ")} often goes unfinished` : "No routine is regularly missed",
-      evidence: { kind: "record", basis: "Your checklist over the last four weeks" },
+      headline: weak.length ? `${weak.map((s) => s.routine.name).join(" och ")} blir ofta inte ${weak.length === 1 ? "klar" : "klara"}` : "Ingen rutin missas regelbundet",
+      evidence: { kind: "record", basis: "Din checklista de senaste fyra veckorna" },
       rows,
       caveats,
     },
@@ -183,11 +183,11 @@ export function habitFindings(data: Dataset): Finding[] {
     findings.push({
       id: "routine-steps",
       area: "routine",
-      question: "Which steps do you miss most?",
+      question: "Vilka steg missar du oftast?",
       status: "finding",
-      headline: `“${steps[0].step.title}” is ticked least often`,
-      evidence: { kind: "record", basis: "Share of scheduled days each step was ticked" },
-      rows: steps.map((r) => ({ label: r.step.title, value: pct(r.done, r.days), note: `${r.routine.name}, ${r.done} of ${r.days} days` })),
+      headline: `”${steps[0].step.title}” bockas av mest sällan`,
+      evidence: { kind: "record", basis: "Andel schemalagda dagar då varje steg bockats av" },
+      rows: steps.map((r) => ({ label: r.step.title, value: pct(r.done, r.days), note: `${r.routine.name}, ${r.done} av ${r.days} dagar` })),
       caveats,
     });
   }
@@ -201,12 +201,12 @@ export function habitFindings(data: Dataset): Finding[] {
     findings.push({
       id: `routine-weekday-${s.routine.id}`,
       area: "routine",
-      question: "Is there a day you tend to miss?",
+      question: "Finns det en dag du ofta missar?",
       status: "finding",
-      headline: `${s.routine.name} slips on ${["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"][worst.weekday]}`,
-      detail: `${pct(worst.done, worst.total)} on those days, against ${pct(s.stepsDone, s.stepsTotal)} overall.`,
-      evidence: { kind: "record", strength: "early", basis: plural(worst.days, "such day") },
-      caveats: ["A few weeks is a small sample for a weekday pattern."],
+      headline: `${s.routine.name} halkar efter på ${["måndagar", "tisdagar", "onsdagar", "torsdagar", "fredagar", "lördagar", "söndagar"][worst.weekday]}`,
+      detail: `${pct(worst.done, worst.total)} de dagarna, mot ${pct(s.stepsDone, s.stepsTotal)} totalt.`,
+      evidence: { kind: "record", strength: "early", basis: plural(worst.days, "sådan dag", "sådana dagar") },
+      caveats: ["Några veckor är ett litet underlag för ett veckodagsmönster."],
     });
   }
   return findings;

@@ -30,7 +30,7 @@ async function derive(pin: string, salt: Uint8Array, iterations: number): Promis
 export const validPin = (pin: string) => new RegExp(`^\\d{${PIN_MIN},${PIN_MAX}}$`).test(pin);
 
 export async function setPin(pin: string): Promise<void> {
-  if (!validPin(pin)) throw new Error(`Use ${PIN_MIN} to ${PIN_MAX} digits.`);
+  if (!validPin(pin)) throw new Error(`Använd ${PIN_MIN} till ${PIN_MAX} siffror.`);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await derive(pin, salt, ITERATIONS);
   // The person setting the PIN is already in; keep this session open.
