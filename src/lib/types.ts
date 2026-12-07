@@ -60,6 +60,8 @@ export interface Completion {
   date: string;
   routineId: ID;
   done: ID[];
+  /** The routine's steps when this was last edited, so later edits don't rewrite history. */
+  stepIds?: ID[];
   updatedAt: number;
 }
 

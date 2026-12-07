@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { fromISO, logicalToday, pad, timeToMinutes, toISO } from "./dates";
+import { addDays, fromISO, logicalToday, pad, timeToMinutes, toISO, weekdayIndex } from "./dates";
 import { useCollection, useSettings } from "./hooks";
 import { completionId, groomingLabel, groomingStatus, isDue, routineDone, routinesOn } from "./logic";
 import type { Completion, GroomingTask, Routine } from "./types";
@@ -97,8 +97,12 @@ export function routinesToICS(routines: Routine[], dayStartHour: number): string
     if (!r.enabled || !r.days.length || !r.steps.length) continue;
     const mins = timeToMinutes(r.time);
     const shift = mins < dayStartHour * 60 ? 1 : 0;
-    const days = r.days.map((d) => ICS_DAYS[(d + shift) % 7]).join(",");
-    const d = fromISO(today);
+    const calendarDays = r.days.map((d) => (d + shift) % 7);
+    const days = calendarDays.map((d) => ICS_DAYS[d]).join(",");
+    // DTSTART always counts as an occurrence, so it must fall on a scheduled day.
+    let first = today;
+    while (!calendarDays.includes(weekdayIndex(first))) first = addDays(first, 1);
+    const d = fromISO(first);
     const start = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${r.time.replace(":", "")}00`;
     const duration = Math.max(5, r.steps.reduce((n, s) => n + s.durationMin, 0));
     lines.push(

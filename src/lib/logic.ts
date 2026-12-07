@@ -1,4 +1,4 @@
-import { addDays, diffDays, timeToMinutes, weekdayIndex } from "./dates";
+import { addDays, diffDays, logicalToday, timeToMinutes, weekdayIndex } from "./dates";
 import type { Completion, GroomingTask, Routine } from "./types";
 
 export const completionId = (date: string, routineId: string) => `${date}|${routineId}`;
@@ -17,15 +17,31 @@ export function routineDone(r: Routine, c: Completion | undefined): number {
   return r.steps.filter((s) => c.done.includes(s.id)).length;
 }
 
+/**
+ * Today is measured against the routines as they are now. Past days that have a
+ * record are measured against the steps as they were then, even if the routine
+ * has since been edited, switched off or deleted.
+ */
 export function dayProgress(
   routines: Routine[],
   comps: Map<string, Completion>,
   date: string,
   dayStartHour: number,
+  today = logicalToday(dayStartHour),
 ): { done: number; total: number } {
   let done = 0;
   let total = 0;
+  const recorded = new Set<string>();
+  if (date < today) {
+    for (const c of comps.values()) {
+      if (c.date !== date || !c.stepIds || !c.done.length) continue;
+      recorded.add(c.routineId);
+      total += c.stepIds.length;
+      done += c.stepIds.filter((id) => c.done.includes(id)).length;
+    }
+  }
   for (const r of routinesOn(routines, date, dayStartHour)) {
+    if (recorded.has(r.id)) continue;
     total += r.steps.length;
     done += routineDone(r, comps.get(completionId(date, r.id)));
   }
@@ -42,7 +58,7 @@ export function currentStreak(
   let n = 0;
   for (let i = 0; i < 400; i++) {
     const d = addDays(today, -i);
-    const p = dayProgress(routines, comps, d, dayStartHour);
+    const p = dayProgress(routines, comps, d, dayStartHour, today);
     if (p.total === 0) continue;
     if (p.done === p.total) n++;
     else if (i === 0) continue;

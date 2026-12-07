@@ -50,7 +50,7 @@ export default function TodayPage() {
 
   const setDone = (r: Routine, done: string[]) => {
     const id = completionId(date, r.id);
-    void put<Completion>("completions", { id, date, routineId: r.id, done, updatedAt: Date.now() });
+    void put<Completion>("completions", { id, date, routineId: r.id, done, stepIds: r.steps.map((s) => s.id), updatedAt: Date.now() });
   };
 
   const toggleStep = (r: Routine, stepId: string) => {
