@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Art, ArtTile, ProductThumb, groomingArt, type ArtName } from "@/components/Art";
 import { Icon } from "@/components/Icon";
-import { Bar, Button, CheckBox, EmptyState, Group, IconButton, Loading, PageHeader, Ring, Section, buttonClass, toast } from "@/components/ui";
+import { Bar, Button, CheckBox, EmptyState, Group, IconButton, Loading, PageHeader, Ring, RingLabel, Section, buttonClass, toast } from "@/components/ui";
 import { addDays, diffDays, fmt, fmtLong, fromISO, startOfWeek, WEEKDAYS } from "@/lib/dates";
 import { put } from "@/lib/db";
 import { useCollection, useSettings, useToday } from "@/lib/hooks";
@@ -78,39 +79,47 @@ export default function TodayPage() {
   const streak = currentStreak(routines, comps, today, dayStartHour);
   const gridStart = addDays(startOfWeek(today), -28);
 
+  const day = dayProgress(routines, comps, date, dayStartHour);
+  const dayRatio = day.total ? day.done / day.total : 0;
+  const productById = new Map(products.map((p) => [p.id, p]));
+
   return (
     <>
       <PageHeader
         eyebrow={fmtLong(date)}
         title={date === today ? "Today" : fmt(date, { day: "numeric", month: "long" })}
         action={
-          <Link href="/routines" className={buttonClass("secondary", "sm")}>
-            Edit routines
+          <Link href="/routines" aria-label="Edit routines" title="Edit routines" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted active:bg-raised">
+            <Icon name="edit" size={18} />
           </Link>
         }
       />
 
-      {/* Week */}
-      <div className="mb-8">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-[13px] text-muted">
-            {fmt(weekStart)} – {fmt(addDays(weekStart, 6))}
+      {/* The day at a glance */}
+      <div className="mb-5 flex items-center gap-5 rounded-xl border border-line bg-surface p-5">
+        <RingLabel value={dayRatio} size={128} stroke={10}>
+          <span className="num text-[32px] font-medium leading-none">
+            {Math.round(dayRatio * 100)}
+            <span className="text-[15px] text-muted">%</span>
           </span>
-          <div className="flex items-center">
-            {date !== today && (
-              <Button variant="ghost" size="sm" onClick={() => select(today)}>
-                Today
-              </Button>
-            )}
-            <IconButton icon="chevronLeft" label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))} />
-            <IconButton
-              icon="chevronRight"
-              label="Next week"
-              disabled={diffDays(addDays(weekStart, 7), today) > 0}
-              onClick={() => setWeekStart(addDays(weekStart, 7))}
-            />
+          <span className="num mt-1.5 text-[12px] text-muted">
+            {day.done}/{day.total} steps
+          </span>
+        </RingLabel>
+        <div className="min-w-0 flex-1 space-y-3.5">
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="num text-[26px] font-medium leading-none">{streak}</span>
+              <span className="text-[13px] text-muted">day streak</span>
+            </div>
           </div>
+          <Trend label="7 days" value={p7} />
+          <Trend label="30 days" value={p30} />
         </div>
+      </div>
+
+      {/* Week */}
+      <div className="mb-6">
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((wd, i) => {
             const d = addDays(weekStart, i);
@@ -135,32 +144,27 @@ export default function TodayPage() {
             );
           })}
         </div>
+        <div className="mt-1 flex items-center justify-between">
+          <IconButton icon="chevronLeft" label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))} />
+          {date !== today || weekStart !== startOfWeek(today) ? (
+            <Button variant="ghost" size="sm" onClick={() => select(today)}>
+              Back to today
+            </Button>
+          ) : (
+            <span className="text-[12px] text-faint">
+              {fmt(weekStart)} – {fmt(addDays(weekStart, 6))}
+            </span>
+          )}
+          <IconButton icon="chevronRight" label="Next week" disabled={diffDays(addDays(weekStart, 7), today) > 0} onClick={() => setWeekStart(addDays(weekStart, 7))} />
+        </div>
       </div>
-
-      {planned.length > 0 && (
-        <Section title="This week's plan">
-          <Group>
-            {planned.map((item) => (
-              <div key={item.id} className="flex items-start gap-3 px-3.5 py-3">
-                <div className="pt-0.5">
-                  <CheckBox checked={!!item.done} disabled={isFuture} onChange={() => togglePlanned(item.id)} label={item.text} />
-                </div>
-                <div className="min-w-0">
-                  <div className={`font-medium ${item.done ? "text-muted line-through decoration-faint" : ""}`}>{item.text}</div>
-                  <div className="text-[13px] text-muted">{item.reason}</div>
-                </div>
-              </div>
-            ))}
-          </Group>
-        </Section>
-      )}
 
       {/* Routines */}
       {dayRoutines.length === 0 ? (
         <Section>
           <EmptyState
+            art="checklist"
             title="No routines on this day"
-            body="Add a routine, or schedule an existing one for this weekday."
             action={
               <Link href="/routines" className={buttonClass("primary", "sm")}>
                 Edit routines
@@ -175,56 +179,64 @@ export default function TodayPage() {
           const total = r.steps.length;
           const minutes = r.steps.reduce((n, s) => n + s.durationMin, 0);
           const open = openRoutine[r.id] ?? (firstIncomplete ? firstIncomplete.id === r.id : false);
+          const hour = Number(r.time.slice(0, 2));
           return (
-            <Section key={r.id}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenRoutine((o) => ({ ...o, [r.id]: !open }))}
-                className="mb-3 block w-full text-left"
-              >
-                <div className="flex items-baseline justify-between">
-                  <div className="flex items-baseline gap-2.5">
-                    <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{r.name}</h2>
-                    <span className="num text-[13px] text-muted">{r.time}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[13px] text-muted">
-                    <span className="num">
-                      {done}/{total}
-                    </span>
-                    <span>·</span>
-                    <span>{minutes} min</span>
-                    <Icon name="chevronDown" size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+            <section key={r.id} className="mb-3 overflow-hidden rounded-xl border border-line bg-surface">
+              <button type="button" aria-expanded={open} onClick={() => setOpenRoutine((o) => ({ ...o, [r.id]: !open }))} className="flex w-full items-center gap-3.5 p-3.5 text-left">
+                <ArtTile name={hour >= 18 || hour < 5 ? "moon" : "sun"} size={52} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-[18px] font-semibold tracking-[-0.02em]">{r.name}</h2>
+                  <div className="num mt-0.5 text-[13px] text-muted">
+                    {r.time} · {minutes} min
                   </div>
                 </div>
-                <Bar value={total ? done / total : 0} className="mt-2.5" />
+                <RingLabel value={total ? done / total : 0} size={46} stroke={4}>
+                  {done === total && total > 0 ? (
+                    <Icon name="check" size={18} className="text-accent [stroke-width:2.2]" />
+                  ) : (
+                    <span className="num text-[12px] text-muted">
+                      {done}/{total}
+                    </span>
+                  )}
+                </RingLabel>
               </button>
 
               {open && (
                 <>
-                  <Group>
+                  <div className="divide-y divide-line border-t border-line">
                     {r.steps.map((s, i) => {
                       const checked = !!c?.done.includes(s.id);
                       const key = `${r.id}:${s.id}`;
                       const expanded = openStep === key;
-                      const meta = [s.productId ? productName.get(s.productId) : null, s.quantity, `${s.durationMin} min`].filter(Boolean);
+                      const product = s.productId ? productById.get(s.productId) : undefined;
+                      const meta = [product ? productName.get(product.id) : null, s.quantity].filter(Boolean);
                       return (
-                        <div key={s.id} className="flex gap-3 px-3.5 py-3">
-                          <div className="pt-0.5">
-                            <CheckBox checked={checked} disabled={isFuture} onChange={() => toggleStep(r, s.id)} label={`${s.title}, step ${i + 1}`} />
+                        <div key={s.id} className="px-3.5 py-2.5">
+                          <div className="flex items-center gap-3">
+                            <button type="button" aria-expanded={expanded} onClick={() => setOpenStep(expanded ? null : key)} className={`flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity ${checked ? "opacity-50" : ""}`}>
+                              {product ? (
+                                <ProductThumb product={product} size={44} />
+                              ) : (
+                                <span className="num flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-raised text-[15px] text-muted">{i + 1}</span>
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium">{s.title}</span>
+                                <span className="block truncate text-[13px] text-muted">{meta.length ? meta.join(" · ") : `${s.durationMin} min`}</span>
+                              </span>
+                            </button>
+                            <CheckBox round checked={checked} disabled={isFuture} onChange={() => toggleStep(r, s.id)} label={`${s.title}, step ${i + 1}`} />
                           </div>
-                          <button type="button" aria-expanded={expanded} onClick={() => setOpenStep(expanded ? null : key)} className="min-w-0 flex-1 text-left">
-                            <div className={`font-medium transition-colors ${checked ? "text-muted line-through decoration-faint" : ""}`}>{s.title}</div>
-                            <div className="mt-0.5 text-[13px] text-muted">{meta.join(" · ")}</div>
-                            {expanded && s.detail && <p className="mt-2 text-[14px] leading-relaxed text-fg/85">{s.detail}</p>}
-                          </button>
-                          <Icon name="chevronDown" size={15} className={`mt-1 text-faint transition-transform ${expanded ? "rotate-180" : ""}`} />
+                          {expanded && (
+                            <p className="mt-2 pl-14 text-[14px] leading-relaxed text-fg/85">
+                              {s.detail} <span className="num whitespace-nowrap text-[13px] text-muted">{s.durationMin} min</span>
+                            </p>
+                          )}
                         </div>
                       );
                     })}
-                  </Group>
+                  </div>
                   {!isFuture && (
-                    <div className="mt-2 flex justify-end gap-1">
+                    <div className="flex justify-end gap-1 border-t border-line px-2 py-1.5">
                       {done > 0 && (
                         <Button variant="ghost" size="sm" onClick={() => setDone(r, [])}>
                           Reset
@@ -239,33 +251,25 @@ export default function TodayPage() {
                   )}
                 </>
               )}
-            </Section>
+            </section>
           );
         })
       )}
 
       {/* Grooming due */}
       {date === today && dueTasks.length > 0 && (
-        <Section
-          title="Grooming due"
-          action={
-            <Link href="/grooming" className="text-[13px] text-muted">
-              Schedule
-            </Link>
-          }
-        >
-          <Group>
+        <Section title="Due" className="mt-6">
+          <Group className="rounded-xl">
             {dueTasks.map((t) => {
               const s = groomingStatus(t, today);
               return (
-                <div key={t.id} className="flex items-center justify-between gap-3 px-3.5 py-3">
-                  <div>
-                    <div className="font-medium">{t.name}</div>
+                <div key={t.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <ArtTile name={groomingArt(t.name)} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{t.name}</div>
                     <div className={`text-[13px] ${s.daysLeft! < 0 ? "text-danger" : "text-muted"}`}>{groomingLabel(s)}</div>
                   </div>
-                  <Button size="sm" onClick={() => markGroomed(t)}>
-                    Done
-                  </Button>
+                  <CheckBox round checked={false} onChange={() => markGroomed(t)} label={`${t.name} done`} />
                 </div>
               );
             })}
@@ -273,27 +277,35 @@ export default function TodayPage() {
         </Section>
       )}
 
-      <Section>
-        <Group>
-          <Link href="/insights" className="flex items-center gap-3 px-3.5 py-3 active:bg-raised">
-            <Icon name="insights" size={20} className="text-accent" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">Intelligence</div>
-              <div className="text-[13px] text-muted">Weekly review, findings and experiments</div>
-            </div>
-            <Icon name="chevronRight" size={16} className="text-faint" />
+      {planned.length > 0 && (
+        <Section title="This week's plan" className="mt-6">
+          <Group className="rounded-xl">
+            {planned.map((item) => (
+              <div key={item.id} className="flex items-center gap-3 px-3.5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className={`font-medium ${item.done ? "text-muted line-through decoration-faint" : ""}`}>{item.text}</div>
+                  <div className="text-[13px] text-muted">{item.reason}</div>
+                </div>
+                <CheckBox round checked={!!item.done} disabled={isFuture} onChange={() => togglePlanned(item.id)} label={item.text} />
+              </div>
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {/* Shortcuts to everything that is not on the tab bar */}
+      <nav aria-label="Shortcuts" className="mt-6 mb-8 grid grid-cols-4 gap-2">
+        {SHORTCUTS.map((s) => (
+          <Link key={s.href} href={s.href} className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface px-1 pt-3.5 pb-3 active:bg-raised">
+            <Art name={s.art} size={36} className="text-fg/80" />
+            <span className="text-[12px] font-medium">{s.label}</span>
           </Link>
-        </Group>
-      </Section>
+        ))}
+      </nav>
 
       {/* History */}
-      <Section title="History">
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          <Stat label="Streak" value={String(streak)} unit={streak === 1 ? "day" : "days"} />
-          <Stat label="7 days" value={p7 === null ? "–" : String(Math.round(p7 * 100))} unit={p7 === null ? "" : "%"} />
-          <Stat label="30 days" value={p30 === null ? "–" : String(Math.round(p30 * 100))} unit={p30 === null ? "" : "%"} />
-        </div>
-        <div className="rounded-lg border border-line bg-surface p-3.5">
+      <Section title="Last five weeks">
+        <div className="rounded-xl border border-line bg-surface p-3.5">
           <div className="mb-2 grid grid-cols-7 gap-1.5">
             {WEEKDAYS.map((w) => (
               <span key={w} className="text-center text-[10px] font-medium uppercase tracking-wider text-faint">
@@ -325,10 +337,35 @@ export default function TodayPage() {
               );
             })}
           </div>
-          <p className="mt-3 text-[12px] text-faint">Last five weeks. Darker means more of the day&apos;s steps were completed. Tap a day to review it.</p>
+          <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-faint">
+            0%
+            {[0.15, 0.4, 0.7, 1].map((o) => (
+              <span key={o} className="h-3 w-3 rounded-[3px] bg-accent" style={{ opacity: o }} />
+            ))}
+            100%
+          </div>
         </div>
       </Section>
     </>
+  );
+}
+
+const SHORTCUTS: { href: string; label: string; art: ArtName }[] = [
+  { href: "/skin", label: "Skin", art: "skin" },
+  { href: "/grooming", label: "Grooming", art: "scissors" },
+  { href: "/goals", label: "Goals", art: "goals" },
+  { href: "/insights", label: "Insights", art: "insights" },
+];
+
+function Trend({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between text-[12px]">
+        <span className="text-muted">{label}</span>
+        <span className="num">{value === null ? "–" : `${Math.round(value * 100)}%`}</span>
+      </div>
+      <Bar value={value ?? 0} className="h-1.5" />
+    </div>
   );
 }
 
@@ -346,16 +383,4 @@ function rangeRatio(routines: Routine[], comps: Map<string, Completion>, today: 
     total += p.total;
   }
   return total ? done / total : null;
-}
-
-function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-surface px-3.5 py-3">
-      <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{label}</div>
-      <div className="mt-1.5 flex items-baseline gap-1">
-        <span className="num text-[24px] font-medium leading-none">{value}</span>
-        {unit && <span className="text-[12px] text-muted">{unit}</span>}
-      </div>
-    </div>
-  );
 }

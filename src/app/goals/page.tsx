@@ -45,7 +45,7 @@ export default function GoalsPage() {
 
   return (
     <>
-      <PageHeader title="Goals" eyebrow="What you are working towards" action={<AddButton label="Goal" onClick={add} />} />
+      <PageHeader title="Goals" action={<AddButton label="Goal" onClick={add} />} />
       <div className="mb-6">
         <Chips value={filter} onChange={setFilter} options={["All", ...GOAL_AREAS]} />
       </div>
@@ -53,7 +53,7 @@ export default function GoalsPage() {
       {groups.length === 0 ? (
         <EmptyState
           title={filter === "All" ? "No goals yet" : `No ${filter.toLowerCase()} goals`}
-          body="Set goals around habits and experiments you control, then break them into milestones."
+          art="goals"
           action={<AddButton label="Add goal" onClick={add} />}
         />
       ) : (

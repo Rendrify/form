@@ -31,7 +31,7 @@ export default function InsightsPage() {
     sessionStorage.setItem("form-insights-tab", t);
   };
 
-  const header = <PageHeader title="Intelligence" eyebrow="Patterns in your own records, worked out on this device" />;
+  const header = <PageHeader title="Intelligence" eyebrow="Worked out on this device" />;
   if (!intel) {
     return (
       <>

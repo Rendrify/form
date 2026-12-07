@@ -66,7 +66,7 @@ export default function ProgressPage() {
 
   return (
     <>
-      <PageHeader title="Progress" eyebrow="Private photos, stored on this device" action={<AddButton label="Photo" onClick={() => setAdding({ kind: addKind })} />} />
+      <PageHeader title="Progress" eyebrow="On this device only" action={<AddButton label="Photo" onClick={() => setAdding({ kind: addKind })} />} />
       <Segmented value={tab} onChange={setTab} options={TABS} className="mb-5" />
 
       {tab !== "compare" && (
@@ -80,13 +80,15 @@ export default function ProgressPage() {
             tab === "timeline" ? (
               <EmptyState
                 title="No progress photos"
-                body="Take photos in the same light and from the same angle each time. They stay on this device and are never uploaded."
+                art="photos"
+                body="Same light, same angle. Never uploaded."
                 action={<AddButton label="Add photo" onClick={() => setAdding({ kind: "progress" })} />}
               />
             ) : (
               <EmptyState
                 title="No reference photos"
-                body="Save haircuts or styles you want to show your barber or work towards. You can compare them against your own photos."
+                art="photos"
+                body="Styles to show your barber."
                 action={<AddButton label="Add reference" onClick={() => setAdding({ kind: "reference" })} />}
               />
             )
@@ -110,7 +112,7 @@ export default function ProgressPage() {
 
       {tab === "compare" &&
         (photos.length < 2 ? (
-          <EmptyState title="Add two photos to compare" body="Pick any two photos, including references, and view them side by side." action={<AddButton label="Add photo" onClick={() => setAdding({ kind: "progress" })} />} />
+          <EmptyState art="photos" title="Add two photos to compare" action={<AddButton label="Add photo" onClick={() => setAdding({ kind: "progress" })} />} />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-1.5">

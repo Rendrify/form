@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AddButton, Bar, Button, EmptyState, Field, Group, IconButton, Loading, PageHeader, Section, Sheet, TextArea, TextInput, confirmAction, inputClass, toast } from "@/components/ui";
-import { addDays, diffDays, fmt, relDay } from "@/lib/dates";
+import { ArtTile, groomingArt } from "@/components/Art";
+import { AddButton, Bar, Button, CheckBox, EmptyState, Field, Group, IconButton, Loading, PageHeader, Section, Sheet, TextArea, TextInput, confirmAction, inputClass, toast } from "@/components/ui";
+import { addDays, diffDays, fmt } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
 import { useCollection, useToday } from "@/lib/hooks";
 import { groomingLabel, groomingStatus, intervalLabel } from "@/lib/logic";
@@ -46,10 +47,10 @@ export default function GroomingPage() {
 
   return (
     <>
-      <PageHeader title="Grooming" eyebrow="Recurring schedules" action={<AddButton label="Add" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
+      <PageHeader title="Grooming" action={<AddButton label="Add" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
 
       {rows.length === 0 ? (
-        <EmptyState title="No schedules" body="Add recurring tasks such as shaving or haircuts and FORM tracks when each is next due." action={<AddButton label="Add schedule" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
+        <EmptyState art="scissors" title="No schedules" action={<AddButton label="Add schedule" onClick={() => setEditing({ task: blank(), isNew: true })} />} />
       ) : (
         <Section>
           <Group>
@@ -58,20 +59,18 @@ export default function GroomingPage() {
               const due = s.daysLeft !== null && s.daysLeft <= 0;
               return (
                 <div key={t.id} className="flex items-center gap-3 px-3.5 py-3.5">
-                  <button type="button" onClick={() => setEditing({ task: t, isNew: false })} className="min-w-0 flex-1 text-left">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate font-medium">{t.name}</span>
-                      <span className={`shrink-0 text-[13px] ${overdue ? "text-danger" : due ? "text-accent" : "text-muted"}`}>{groomingLabel(s)}</span>
-                    </div>
-                    <Bar value={s.daysLeft === null ? 0 : overdue ? 1 : s.elapsed} tone={overdue ? "danger" : "accent"} className="my-2" />
-                    <div className="text-[12px] text-faint">
-                      {intervalLabel(t.intervalDays)}
-                      {s.last ? ` · Last ${relDay(s.last, today).toLowerCase()}` : ""}
-                    </div>
+                  <button type="button" onClick={() => setEditing({ task: t, isNew: false })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <ArtTile name={groomingArt(t.name)} size={48} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate font-medium">{t.name}</span>
+                        <span className={`shrink-0 text-[13px] ${overdue ? "text-danger" : due ? "text-accent" : "text-muted"}`}>{groomingLabel(s)}</span>
+                      </span>
+                      <Bar value={s.daysLeft === null ? 0 : overdue ? 1 : s.elapsed} tone={overdue ? "danger" : "accent"} className="my-2" />
+                      <span className="block text-[12px] text-faint">{intervalLabel(t.intervalDays)}</span>
+                    </span>
                   </button>
-                  <Button size="sm" variant={due || s.daysLeft === null ? "primary" : "secondary"} onClick={() => markDone(t)}>
-                    Done
-                  </Button>
+                  <CheckBox round checked={t.history.includes(today)} onChange={() => markDone(t)} label={`${t.name} done`} />
                 </div>
               );
             })}

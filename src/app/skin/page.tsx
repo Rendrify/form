@@ -52,12 +52,13 @@ export default function SkinPage() {
 
   return (
     <>
-      <PageHeader title="Skin" eyebrow="A private log of how your skin is doing" action={<AddButton label="Log" onClick={add} />} />
+      <PageHeader title="Skin" action={<AddButton label="Log" onClick={add} />} />
 
       {sorted.length === 0 ? (
         <EmptyState
           title="No entries yet"
-          body="Rate redness, acne and dryness from 0 to 5 and note which products you used. Over time the chart shows how things move."
+          art="skin"
+          body="Rate redness, acne and dryness from 0 to 5."
           action={<AddButton label="Log today" onClick={add} />}
         />
       ) : (

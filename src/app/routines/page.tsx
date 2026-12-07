@@ -68,7 +68,7 @@ export default function RoutinesPage() {
       />
 
       {sorted.length === 0 && (
-        <EmptyState title="No routines" body="Create a routine to build your daily checklist." action={<AddButton label="Routine" onClick={addRoutine} />} />
+        <EmptyState art="checklist" title="No routines" action={<AddButton label="Routine" onClick={addRoutine} />} />
       )}
 
       {sorted.map((r) => {

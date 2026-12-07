@@ -1,37 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
-import { NAV } from "@/components/Shell";
-import { Group, PageHeader } from "@/components/ui";
-
-const DESCRIPTIONS: Record<string, string> = {
-  "/insights": "Findings, experiments and weekly review",
-  "/skin": "Redness, acne, dryness and product use",
-  "/grooming": "Shaving, eyebrows, hair wash and haircuts",
-  "/goals": "What you are working towards",
-  "/settings": "Reminders, backup and privacy",
-};
+import { Art, type ArtName } from "@/components/Art";
+import { PageHeader } from "@/components/ui";
+import { relDay } from "@/lib/dates";
+import { useCollection, useToday } from "@/lib/hooks";
+import { groomingStatus, isDue } from "@/lib/logic";
+import type { Goal, GroomingTask, SkinLog } from "@/lib/types";
 
 export default function MorePage() {
+  const today = useToday();
+  const skin = useCollection<SkinLog>("skinLogs") ?? [];
+  const tasks = useCollection<GroomingTask>("groomingTasks") ?? [];
+  const goals = useCollection<Goal>("goals") ?? [];
+
+  const lastSkin = skin.reduce<string | null>((d, l) => (!d || l.date > d ? l.date : d), null);
+  const due = tasks.filter((t) => isDue(groomingStatus(t, today))).length;
+  const active = goals.filter((g) => g.status === "active").length;
+
+  const tiles: { href: string; label: string; art: ArtName; status: string; alert?: boolean }[] = [
+    { href: "/skin", label: "Skin", art: "skin", status: lastSkin ? relDay(lastSkin, today) : "No entries" },
+    { href: "/grooming", label: "Grooming", art: "scissors", status: due ? `${due} due` : "Up to date", alert: due > 0 },
+    { href: "/goals", label: "Goals", art: "goals", status: active ? `${active} active` : "None yet" },
+    { href: "/insights", label: "Intelligence", art: "insights", status: "Weekly review" },
+    { href: "/routines", label: "Routines", art: "checklist", status: "Edit steps" },
+    { href: "/settings", label: "Settings", art: "settings", status: "Backup, lock" },
+  ];
+
   return (
     <>
       <PageHeader title="More" />
-      <Group>
-        {Object.keys(DESCRIPTIONS).map((href) => NAV.find((n) => n.href === href)!).map((n) => (
-          <Link key={n.href} href={n.href} className="flex items-center gap-3.5 px-3.5 py-3.5 active:bg-raised">
-            <Icon name={n.icon} size={22} className="text-muted" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{n.label}</div>
-              <div className="truncate text-[13px] text-muted">{DESCRIPTIONS[n.href]}</div>
-            </div>
-            <Icon name="chevronRight" size={16} className="text-faint" />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {tiles.map((t) => (
+          <Link key={t.href} href={t.href} className="flex flex-col rounded-xl border border-line bg-surface p-4 active:bg-raised">
+            <Art name={t.art} size={56} className="mb-5 text-fg/80" />
+            <span className="text-[16px] font-semibold tracking-[-0.01em]">{t.label}</span>
+            <span className={`mt-0.5 text-[13px] ${t.alert ? "text-accent" : "text-muted"}`}>{t.status}</span>
           </Link>
         ))}
-      </Group>
-      <p className="mt-6 text-[12px] leading-relaxed text-faint">
-        Everything in FORM, including photos, is stored on this device. Nothing is uploaded.
-      </p>
+      </div>
+      <p className="mt-6 text-center text-[12px] text-faint">Stored on this device only.</p>
     </>
   );
 }

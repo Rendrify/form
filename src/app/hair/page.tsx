@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ProductThumb } from "@/components/Art";
 import { AddButton, Button, EmptyState, Field, Group, IconButton, Loading, PageHeader, Scale, Section, Segmented, Select, Sheet, TextArea, TextInput, confirmAction, inputClass, toast } from "@/components/ui";
 import { fmtTime, relDay } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
@@ -121,7 +122,6 @@ export default function HairLabPage() {
     <>
       <PageHeader
         title="Hair Lab"
-        eyebrow="Test styling routines and compare how they last"
         action={tab === "routines" ? <AddButton label="Routine" onClick={newRoutine} /> : <AddButton label="Trial" onClick={() => setStarting(true)} />}
       />
       <Segmented value={tab} onChange={setTab} options={TABS} className="mb-6" />
@@ -130,7 +130,8 @@ export default function HairLabPage() {
         (sortedLogs.length === 0 ? (
           <EmptyState
             title="No trials yet"
-            body="Style your hair with one of your routines, then rate volume, shine, hold and oiliness straight after, at 4 hours and at 8 hours."
+            art="hair"
+            body="Style, then rate at 0, 4 and 8 hours."
             action={<AddButton label="Start a trial" onClick={() => setStarting(true)} />}
           />
         ) : (
@@ -167,7 +168,7 @@ export default function HairLabPage() {
 
       {tab === "routines" &&
         (sortedRoutines.length === 0 ? (
-          <EmptyState title="No styling routines" body="Describe a combination of products and quantities so you can test it and compare it against others." action={<AddButton label="New routine" onClick={newRoutine} />} />
+          <EmptyState art="jar" title="No styling routines" action={<AddButton label="New routine" onClick={newRoutine} />} />
         ) : (
           <Group>
             {sortedRoutines.map((r) => {
@@ -180,10 +181,15 @@ export default function HairLabPage() {
                       {n} {n === 1 ? "trial" : "trials"}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[13px] text-muted">
-                    {r.hairState} hair
-                    {r.products.length > 0 && ` · ${r.products.map((p) => names.get(p.productId) ?? "Removed product").join(", ")}`}
-                  </div>
+                  <div className="mt-0.5 text-[13px] text-muted">{r.hairState} hair</div>
+                  {r.products.length > 0 && (
+                    <div className="mt-2.5 flex gap-1.5" aria-label={r.products.map((p) => names.get(p.productId) ?? "Removed product").join(", ")}>
+                      {r.products.map((u) => {
+                        const product = products?.find((x) => x.id === u.productId);
+                        return product ? <ProductThumb key={u.productId} product={product} size={40} /> : null;
+                      })}
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -457,7 +463,7 @@ function Compare({ routines, logs }: { routines: HairRoutine[]; logs: HairLog[] 
   const b = bSel ?? withLogs.find((r) => r.id !== a)?.id ?? "";
 
   if (withLogs.length === 0) {
-    return <EmptyState title="Nothing to compare yet" body="Record at least one trial with ratings. Averages for each routine appear here, side by side." />;
+    return <EmptyState art="insights" title="Nothing to compare yet" body="Record a trial first." />;
   }
 
   const sides = [a, b].map((id) => {

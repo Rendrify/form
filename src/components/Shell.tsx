@@ -14,7 +14,7 @@ import { Host } from "./ui";
 export const NAV = [
   { href: "/", label: "Today", icon: "today" },
   { href: "/products", label: "Products", icon: "products" },
-  { href: "/hair", label: "Hair Lab", icon: "hair" },
+  { href: "/hair", label: "Hair", icon: "hair" },
   { href: "/skin", label: "Skin", icon: "skin" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/grooming", label: "Grooming", icon: "grooming" },
@@ -122,7 +122,7 @@ export function Shell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
-        <div className="mx-auto flex h-[58px] max-w-2xl">
+        <div className="mx-auto flex h-[62px] max-w-2xl">
           {TABS.map((n) => {
             const active = tabActive(n.href);
             return (
@@ -130,11 +130,13 @@ export function Shell({ children }: { children: ReactNode }) {
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium tracking-wide transition-colors ${
+                className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-wide transition-colors ${
                   active ? "text-fg" : "text-faint"
                 }`}
               >
-                <Icon name={n.icon} size={22} />
+                <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-accent-soft text-accent" : ""}`}>
+                  <Icon name={n.icon} size={22} />
+                </span>
                 {n.label}
               </Link>
             );

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Art, ProductThumb, productArt } from "@/components/Art";
 import { Icon } from "@/components/Icon";
-import { AddButton, Bar, Button, Chips, EmptyState, Field, Group, Loading, PageHeader, Section, Select, Sheet, TextArea, TextInput, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
+import { AddButton, Bar, Button, Chips, EmptyState, Field, Loading, PageHeader, Section, Select, Sheet, TextArea, TextInput, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
 import { put, remove, uid } from "@/lib/db";
 import { resizeImage } from "@/lib/files";
 import { useCollection } from "@/lib/hooks";
@@ -58,8 +59,8 @@ export default function ProductsPage() {
 
       {products.length === 0 ? (
         <EmptyState
+          art="jar"
           title="No products yet"
-          body="Add what you own to track quantities and link products to routine steps."
           action={<AddButton label="Add product" onClick={() => setEditing({ product: blank(), isNew: true })} />}
         />
       ) : (
@@ -72,50 +73,43 @@ export default function ProductsPage() {
             <Chips value={filter} onChange={setFilter} options={["All", ...used]} />
           </div>
 
-          {groups.length === 0 && <EmptyState title="Nothing matches" body="Try a different search or category." />}
+          {groups.length === 0 && <EmptyState title="Nothing matches" />}
 
           {groups.map((g) => (
             <Section key={g.category} title={g.category}>
-              <Group>
-                {g.items.map((p) => (
-                  <button key={p.id} type="button" onClick={() => setEditing({ product: p, isNew: false })} className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-raised">
-                    <Thumb src={p.image} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{p.name}</div>
-                      <div className="truncate text-[13px] text-muted">{[p.brand, p.amountPerUse, p.frequency].filter(Boolean).join(" · ")}</div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <Bar value={p.stock / 100} tone={p.stock <= 20 ? "danger" : "muted"} className="w-20" />
-                        <span className={`num text-[11px] ${p.stock <= 20 ? "text-danger" : "text-faint"}`}>
-                          {p.stock}%{p.stock <= 20 ? " low" : ""}
-                          {p.units > 1 ? ` · ${p.units} owned` : ""}
-                        </span>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {g.items.map((p) => {
+                  const low = p.stock <= 20;
+                  return (
+                    <button key={p.id} type="button" onClick={() => setEditing({ product: p, isNew: false })} className="overflow-hidden rounded-xl border border-line bg-surface text-left active:bg-raised">
+                      <div className="relative flex aspect-[4/3] items-center justify-center bg-raised text-fg/80">
+                        {p.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.image} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <Art name={productArt(p)} size={64} />
+                        )}
+                        {p.units > 1 && <span className="num absolute right-2 top-2 rounded-full bg-bg/80 px-2 py-0.5 text-[11px] text-fg">×{p.units}</span>}
                       </div>
-                    </div>
-                    <Icon name="chevronRight" size={16} className="text-faint" />
-                  </button>
-                ))}
-              </Group>
+                      <div className="px-3 pt-2.5 pb-3">
+                        <div className="truncate font-medium">{p.name}</div>
+                        <div className="truncate text-[13px] text-muted">{p.brand || p.frequency}</div>
+                        <div className="mt-2.5 flex items-center gap-2">
+                          <Bar value={p.stock / 100} tone={low ? "danger" : "accent"} className="flex-1" />
+                          <span className={`num text-[11px] ${low ? "text-danger" : "text-faint"}`}>{low ? "Low" : `${p.stock}%`}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </Section>
           ))}
-          {!products.some((p) => p.category === "Skincare") && (
-            <p className="text-[13px] text-muted">No skincare products are listed. Add your own and they become available in Skin Tracker and routine steps.</p>
-          )}
         </>
       )}
 
       {editing && <ProductSheet key={editing.product.id} initial={editing.product} isNew={editing.isNew} onClose={() => setEditing(null)} />}
     </>
-  );
-}
-
-function Thumb({ src, size = "h-12 w-12" }: { src?: string; size?: string }) {
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`${size} shrink-0 rounded-md border border-line object-cover`} />
-  ) : (
-    <div className={`${size} flex shrink-0 items-center justify-center rounded-md border border-line bg-raised text-faint`}>
-      <Icon name="products" size={20} />
-    </div>
   );
 }
 
@@ -170,7 +164,7 @@ function ProductSheet({ initial, isNew, onClose }: { initial: Product; isNew: bo
       }
     >
       <div className="mb-5 flex items-center gap-4">
-        <Thumb src={p.image} size="h-20 w-20" />
+        <ProductThumb product={p} size={80} />
         <div className="flex flex-wrap gap-2">
           <label role="button" className={buttonClass("secondary", "sm")}>
             <Icon name="image" size={15} />

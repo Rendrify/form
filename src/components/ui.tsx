@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Art, type ArtName } from "./Art";
 import { Icon } from "./Icon";
 
 // ---------------------------------------------------------------------------
@@ -60,17 +61,18 @@ export function Section({
 /** A bordered group of rows, in the manner of an iOS grouped list. */
 export function Group({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface ${className}`}>
+    <div className={`divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
       {children}
     </div>
   );
 }
 
-export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ title, body, action, art }: { title: string; body?: string; action?: ReactNode; art?: ArtName }) {
   return (
-    <div className="rounded-lg border border-dashed border-line px-6 py-12 text-center">
+    <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center">
+      {art && <Art name={art} size={72} className="mx-auto mb-4 text-fg/80" />}
       <p className="font-medium">{title}</p>
-      <p className="mx-auto mt-1.5 max-w-xs text-[14px] text-muted">{body}</p>
+      {body && <p className="mx-auto mt-1.5 max-w-xs text-[14px] text-muted">{body}</p>}
       {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
@@ -276,11 +278,14 @@ export function CheckBox({
   onChange,
   label,
   disabled,
+  round,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   disabled?: boolean;
+  /** A larger, circular target for the main thing on a row. */
+  round?: boolean;
 }) {
   return (
     <button
@@ -290,11 +295,11 @@ export function CheckBox({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border transition-colors disabled:opacity-40 ${
+      className={`flex shrink-0 items-center justify-center border transition-colors disabled:opacity-40 ${round ? "h-9 w-9 rounded-full" : "h-6 w-6 rounded-[6px]"} ${
         checked ? "border-accent bg-accent text-bg" : "border-faint bg-transparent text-transparent"
       }`}
     >
-      <Icon name="check" size={15} className="[stroke-width:2.2]" />
+      <Icon name="check" size={round ? 19 : 15} className="[stroke-width:2.2]" />
     </button>
   );
 }
@@ -321,6 +326,16 @@ export function Bar({ value, className = "", tone = "accent" }: { value: number;
   return (
     <div className={`h-1 overflow-hidden rounded-full bg-line ${className}`}>
       <div className={`h-full rounded-full transition-[width] duration-300 ${color}`} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+    </div>
+  );
+}
+
+/** A ring with something in its centre, such as a count or a percentage. */
+export function RingLabel({ value, size, stroke, children }: { value: number; size: number; stroke: number; children: ReactNode }) {
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <Ring value={value} size={size} stroke={stroke} />
+      <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>
     </div>
   );
 }
