@@ -1,0 +1,113 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { applyTheme, useCollection, useSettings } from "@/lib/hooks";
+import { useReminders } from "@/lib/reminders";
+import { Icon } from "./Icon";
+import { Host } from "./ui";
+
+export const NAV = [
+  { href: "/", label: "Today", icon: "today" },
+  { href: "/products", label: "Products", icon: "products" },
+  { href: "/hair", label: "Hair Lab", icon: "hair" },
+  { href: "/skin", label: "Skin", icon: "skin" },
+  { href: "/progress", label: "Progress", icon: "progress" },
+  { href: "/grooming", label: "Grooming", icon: "grooming" },
+  { href: "/goals", label: "Goals", icon: "goals" },
+  { href: "/settings", label: "Settings", icon: "settings" },
+];
+
+const TABS = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/more", label: "More", icon: "more" }];
+const UNDER_MORE = ["/more", "/skin", "/grooming", "/goals", "/settings"];
+
+function clean(path: string) {
+  return path.length > 1 ? path.replace(/\/$/, "") : path;
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const path = clean(usePathname() || "/");
+  const settings = useSettings();
+  const kv = useCollection("kv");
+  useReminders();
+
+  // Keep the theme in step with stored settings (e.g. after restoring a backup).
+  useEffect(() => {
+    if (kv) applyTheme(settings.theme);
+  }, [kv, settings.theme]);
+
+  useEffect(() => {
+    if (settings.theme !== "system") return;
+    const mq = matchMedia("(prefers-color-scheme: light)");
+    const on = () => applyTheme("system");
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [settings.theme]);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
+  const isActive = (href: string) => (href === "/" ? path === "/" || path === "/routines" : path.startsWith(href));
+  const tabActive = (href: string) => (href === "/more" ? UNDER_MORE.some((p) => path.startsWith(p)) : isActive(href));
+
+  return (
+    <>
+      {/* Sidebar, tablet and desktop */}
+      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-line px-3 py-6 md:flex">
+        <div className="mb-8 px-3 text-[15px] font-semibold tracking-[0.28em]">FORM</div>
+        <nav className="flex flex-col gap-0.5" aria-label="Main">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={isActive(n.href) ? "page" : undefined}
+              className={`flex h-9 items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors ${
+                isActive(n.href) ? "bg-raised text-fg" : "text-muted hover:text-fg"
+              }`}
+            >
+              <Icon name={n.icon} size={18} />
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-auto px-3 text-[12px] leading-snug text-faint">Stored on this device only.</p>
+      </aside>
+
+      <main className="md:pl-56">
+        <div className="animate-fade mx-auto w-full max-w-2xl px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+96px)] md:pt-12 md:pb-16">
+          {children}
+        </div>
+      </main>
+
+      {/* Tab bar, phone */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      >
+        <div className="mx-auto flex h-[58px] max-w-2xl">
+          {TABS.map((n) => {
+            const active = tabActive(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium tracking-wide transition-colors ${
+                  active ? "text-fg" : "text-faint"
+                }`}
+              >
+                <Icon name={n.icon} size={22} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+      <Host />
+    </>
+  );
+}

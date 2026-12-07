@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "form-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3210"],
+      "port": 3210
+    },
+    {
+      "name": "form-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve.mjs", "3211"],
+      "port": 3211
+    }
+  ]
+}
