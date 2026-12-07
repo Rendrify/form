@@ -283,12 +283,14 @@ function TrialSheet({ initial, isNew, products, onClose }: { initial: HairLog; i
   const [l, setL] = useState(initial);
   const now = useNow(30_000);
   const set = (patch: Partial<HairLog>) => setL((c) => ({ ...c, ...patch }));
-  const setCp = (k: CheckpointKey, cp: HairCheckpoint | undefined) => {
-    const next = { ...l.checkpoints };
-    if (cp) next[k] = cp;
-    else delete next[k];
-    set({ checkpoints: next });
-  };
+  // Functional updates, so two quick taps never overwrite each other.
+  const setCp = (k: CheckpointKey, patch: Partial<HairCheckpoint> | null) =>
+    setL((c) => {
+      const next = { ...c.checkpoints };
+      if (patch === null) delete next[k];
+      else next[k] = { volume: 3, shine: 3, hold: 3, oiliness: 3, note: "", at: Date.now(), ...next[k], ...patch };
+      return { ...c, checkpoints: next };
+    });
 
   const save = async () => {
     await put<HairLog>("hairLogs", l);
@@ -360,11 +362,11 @@ function TrialSheet({ initial, isNew, products, onClose }: { initial: HairLog; i
                 </div>
               </div>
               {cp ? (
-                <Button variant="ghost" size="sm" onClick={() => setCp(k, undefined)}>
+                <Button variant="ghost" size="sm" onClick={() => setCp(k, null)}>
                   Clear
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => setCp(k, { volume: 3, shine: 3, hold: 3, oiliness: 3, note: "", at: Date.now() })}>
+                <Button size="sm" onClick={() => setCp(k, {})}>
                   Record
                 </Button>
               )}
@@ -372,10 +374,10 @@ function TrialSheet({ initial, isNew, products, onClose }: { initial: HairLog; i
             {cp && (
               <div className="border-t border-line px-3.5 pt-4">
                 {HAIR_METRICS.map((m) => (
-                  <Scale key={m} label={METRIC_LABEL[m]} low={METRIC_ENDS[m][0]} high={METRIC_ENDS[m][1]} value={cp[m]} onChange={(v) => setCp(k, { ...cp, [m]: v })} />
+                  <Scale key={m} label={METRIC_LABEL[m]} low={METRIC_ENDS[m][0]} high={METRIC_ENDS[m][1]} value={cp[m]} onChange={(v) => setCp(k, { [m]: v })} />
                 ))}
                 <Field label="Observation">
-                  <TextInput value={cp.note} onChange={(e) => setCp(k, { ...cp, note: e.target.value })} placeholder="Optional" />
+                  <TextInput value={cp.note} onChange={(e) => setCp(k, { note: e.target.value })} placeholder="Optional" />
                 </Field>
               </div>
             )}

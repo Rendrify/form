@@ -250,8 +250,8 @@ export default function TodayPage() {
       <Section title="History">
         <div className="mb-4 grid grid-cols-3 gap-2">
           <Stat label="Streak" value={String(streak)} unit={streak === 1 ? "day" : "days"} />
-          <Stat label="Last 7 days" value={p7 === null ? "–" : String(Math.round(p7 * 100))} unit={p7 === null ? "" : "%"} />
-          <Stat label="Last 30 days" value={p30 === null ? "–" : String(Math.round(p30 * 100))} unit={p30 === null ? "" : "%"} />
+          <Stat label="7 days" value={p7 === null ? "–" : String(Math.round(p7 * 100))} unit={p7 === null ? "" : "%"} />
+          <Stat label="30 days" value={p30 === null ? "–" : String(Math.round(p30 * 100))} unit={p30 === null ? "" : "%"} />
         </div>
         <div className="rounded-lg border border-line bg-surface p-3.5">
           <div className="mb-2 grid grid-cols-7 gap-1.5">
@@ -292,11 +292,16 @@ export default function TodayPage() {
   );
 }
 
+/** Completion over the last `days` days, not counting days before the first recorded activity. */
 function rangeRatio(routines: Routine[], comps: Map<string, Completion>, today: string, days: number, dayStartHour: number): number | null {
+  let first = today;
+  for (const c of comps.values()) if (c.done.length && c.date < first) first = c.date;
   let done = 0;
   let total = 0;
   for (let i = 0; i < days; i++) {
-    const p = dayProgress(routines, comps, addDays(today, -i), dayStartHour);
+    const d = addDays(today, -i);
+    if (d < first) break;
+    const p = dayProgress(routines, comps, d, dayStartHour);
     done += p.done;
     total += p.total;
   }

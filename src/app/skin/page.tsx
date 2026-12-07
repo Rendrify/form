@@ -134,7 +134,7 @@ function Chart({ logs, today }: { logs: SkinLog[]; today: string }) {
     byDay.set(l.date, [...(byDay.get(l.date) ?? []), l]);
   }
   const days = [...byDay.keys()].sort();
-  const x = (d: string) => (diffDays(d, start) / (WINDOW - 1)) * W;
+  const x = (d: string) => 6 + (diffDays(d, start) / (WINDOW - 1)) * (W - 12);
   const y = (v: number) => H - 6 - (v / 5) * (H - 12);
 
   return (

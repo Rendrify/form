@@ -1,7 +1,7 @@
 // Runs after `next build`. Walks the static export and writes out/sw.js with a
 // precache list of every file, versioned by a hash of that list's contents.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,11 +15,30 @@ function walk(dir) {
   });
 }
 
+// The client requests segment payloads as `__next.products.__PAGE__.txt`, but
+// the export writes them to `__next.products/__PAGE__.txt`. Write a flat copy
+// next to each so plain static hosting (and the precache) serve them.
+function flatten(dir) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (!statSync(full).isDirectory()) continue;
+    if (name.startsWith("__next.")) {
+      for (const file of walk(full)) {
+        const flat = join(dir, `${name}.${relative(full, file).split(sep).join(".")}`);
+        copyFileSync(file, flat);
+      }
+    } else flatten(full);
+  }
+}
+flatten(out);
+
 const hash = createHash("sha256");
 const urls = [];
 for (const file of walk(out).sort()) {
   const rel = relative(out, file).split(sep).join("/");
   if (rel === "sw.js" || rel === "404.html" || rel.startsWith("404/")) continue;
+  // The nested originals are never requested; only their flat copies are.
+  if (rel.split("/").slice(0, -1).some((dir) => dir.startsWith("__next."))) continue;
   hash.update(rel).update(readFileSync(file));
   // out/products/index.html is served at /products/
   urls.push("/" + (rel === "index.html" ? "" : rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel));
