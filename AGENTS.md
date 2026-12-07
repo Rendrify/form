@@ -1,26 +1,10 @@
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
-
 # FORM: instructions for coding agents
 
-FORM is a private, local-first grooming PWA: Next.js static export, TypeScript,
-Tailwind, IndexedDB. There is no backend, account or paid service, and there must
-never be one. The live site is GitHub Pages at https://rendrify.github.io/form/.
+FORM is a private, local-first grooming PWA for one person: React, Vite,
+TypeScript, Tailwind CSS and IndexedDB, installed from GitHub Pages at
+https://rendrify.github.io/form/. There is no backend, account, external
+database, analytics or paid service, and there must never be one. Running it
+costs nothing.
 
 ## Finish every change completely
 
@@ -28,29 +12,70 @@ When a change is done, do all of this without waiting to be asked:
 
 1. `npm run typecheck`
 2. `npm test` (add or update tests in `tests/` for logic you change)
-3. `npm run build` (static export into `out/`, plus the service worker)
-4. For anything visible, check it in a browser: `npm run build && npm run preview`.
-   To mirror Pages, build and serve with `NEXT_PUBLIC_BASE_PATH=/form` (in Git Bash on
-   Windows, prefix `MSYS_NO_PATHCONV=1` or it rewrites `/form` into a Windows path).
-5. Commit with a clear message, then `git push origin main`.
-6. Pushing to `main` deploys automatically (`.github/workflows/deploy.yml`).
-   Watch it with `gh run watch` and fix any failure until the deploy succeeds.
+3. `npm run build` (Vite build into `dist/`, plus the service worker)
+4. `npm run e2e` (Playwright, iPhone-sized viewports, against the build served at `/form/`;
+   first time on a machine: `npx playwright install chromium`)
+5. For anything visible, also look at it: `npm run preview` with `BASE_PATH=/form`
+   serves `dist/` the way Pages does.
+6. Commit with a clear message, then `git push origin main`.
+7. Pushing to `main` deploys automatically (`.github/workflows/deploy.yml`, which
+   also runs the tests). Watch it with `gh run watch` and fix any failure until
+   the deploy succeeds, then check the live site.
 
-Do not commit or push if any step fails. Fix the cause first.
+Do not commit or push if any step fails. Fix the cause first. Do not claim the
+app was tested on a physical iPhone unless it actually was.
 
-## Rules that must hold
+## The product rules
 
-- Never commit personal data, photos, backups, PINs, credentials or tokens.
-  Commits use the GitHub no-reply address set in this repo's git config; keep it.
+- Exactly three routines: Morgon, Kväll, Fixa mig (`ROUTINES` in `src/lib/types.ts`).
+  Exactly three categories: Hud, Hår, Annat (`CATEGORIES`). Never add more. Hair
+  presets, hair washing, weekly maintenance and Self Tan are tasks or settings
+  inside these, not new routines.
+- Main navigation is Rutiner, Produkter, Utveckling. Settings sit behind the
+  small button in the header.
+- All user-facing text is natural Swedish.
+- A product that is not owned (`ownership` "confirm" or "missing") must never be
+  a required task. Unowned or skipped tasks never lower a completion score.
+- No SPF in scheduled routines; the person owns none.
+- Completion is shared between routines through `SHARE_RULES` in
+  `src/lib/schedule.ts`: Self Tan, shaving and medication once a day; teeth for a
+  few hours; brows, moisturiser and styling can be repeated.
+- Self Tan is never applied twice a day, its amount is never raised
+  automatically, and it is never described as sun protection.
+- Medication (e.g. benzoyl peroxide) appears only after the person confirms an
+  active treatment. FORM never changes how often it is used and never diagnoses.
+- Insights (`src/lib/insights.ts`) must never report a finding without the
+  minimum data, must label correlations as correlations, and must never change a
+  routine without the person's explicit approval.
+- No medical claims, attractiveness scores, appearance rankings, defect
+  detection, or promises of physical change. Jawline guidance is limited to
+  posture, shaving and grooming.
+
+## Privacy rules
+
+- The repository and site are public. Never commit personal data, the private
+  inventory file, photos, backups, PINs, credentials or tokens. The personal
+  products and routines live in a private import file outside the repository
+  (`D:\FORM-privat\`), imported on the device under Inställningar.
+  Seed data in `src/lib/seed.ts` stays generic: no brands, no one's products.
+- Commits use the GitHub no-reply address set in this repo's git config; keep it.
 - Never change the repository's visibility.
 - All user data stays on the device in IndexedDB. Never add analytics, remote
   logging, or any network call that sends user data anywhere.
-- Paths under `public/` must work from a subfolder: use `asset()` from
-  `src/lib/base.ts` for plain URLs (`next/link` adds the prefix itself).
-- Changing the IndexedDB schema means bumping the version in `src/lib/db.ts`
-  with an upgrade that keeps existing data.
-- Intelligence (`src/lib/intelligence/`) must never report a finding without the
-  minimum data, must label correlations as correlations, and must never change a
-  routine without the user's explicit approval.
-- No medical claims, attractiveness scores, or promises of physical change.
-- The PIN lock is a privacy screen, not encryption. Do not describe it as more.
+- The PIN lock is a convenience lock, not encryption or strong authentication.
+  Do not describe it as more. Backups can be encrypted with a passphrase.
+
+## Technical rules
+
+- Routing uses the URL hash (`src/lib/router.ts`) and Vite builds with
+  `base: "./"`, so the same build works at `/` and `/form/`. Keep asset URLs
+  relative; do not hard-code a base path.
+- Dates are Stockholm days (`src/lib/dates.ts`). Before `dayStartHour` it is still
+  the previous day, so the 00:30 Kväll counts towards the day before; events keep
+  their real timestamp.
+- Changing the IndexedDB schema means bumping `DB_VERSION` in `src/lib/db.ts`
+  with an upgrade that keeps existing data, and converting old backups in
+  `src/lib/backup.ts`. Never clear user records during an update. Old stores are
+  kept (`LEGACY_STORES`).
+- The service worker (`scripts/sw.template.js`) precaches the whole build so the
+  app works offline. It never touches IndexedDB.

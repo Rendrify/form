@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Art, type ArtName } from "./Art";
@@ -21,12 +19,12 @@ export function PageHeader({
   back?: ReactNode;
 }) {
   return (
-    <header className="mb-6">
+    <header className="mb-5">
       {back}
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-[13px] text-muted">{eyebrow}</p>}
-          <h1 className="text-[30px] font-semibold leading-none tracking-[-0.03em]">{title}</h1>
+          <h1 className="text-[32px] font-bold leading-none tracking-[-0.035em]">{title}</h1>
         </div>
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
@@ -501,5 +499,53 @@ export function Host() {
         </div>
       )}
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Small pieces used across FORM
+// ---------------------------------------------------------------------------
+
+export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "warn" | "danger" }) {
+  const t = {
+    muted: "border-line text-muted",
+    accent: "border-accent/40 text-accent",
+    warn: "border-warn/40 text-warn",
+    danger: "border-danger/40 text-danger",
+  }[tone];
+  return <span className={`inline-flex h-[22px] shrink-0 items-center rounded-full border px-2 text-[11px] font-medium ${t}`}>{children}</span>;
+}
+
+export function Note({ children, tone = "muted", icon = "info" }: { children: ReactNode; tone?: "muted" | "warn" | "danger" | "accent"; icon?: string }) {
+  const t = { muted: "text-muted", warn: "text-warn", danger: "text-danger", accent: "text-accent" }[tone];
+  return (
+    <div className={`flex gap-2.5 rounded-lg bg-raised px-3.5 py-3 text-[14px] leading-snug ${t}`}>
+      <Icon name={icon} size={17} className="mt-px" />
+      <div className="min-w-0 flex-1 text-fg/90">{children}</div>
+    </div>
+  );
+}
+
+export function Weekdays({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+  const names = ["M", "T", "O", "T", "F", "L", "S"];
+  const long = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
+  return (
+    <div className="flex gap-1.5">
+      {names.map((n, i) => {
+        const on = value.includes(i);
+        return (
+          <button
+            key={i}
+            type="button"
+            aria-pressed={on}
+            aria-label={long[i]}
+            onClick={() => onChange(on ? value.filter((d) => d !== i) : [...value, i].sort())}
+            className={`h-10 flex-1 rounded-md border text-[14px] font-medium transition-colors ${on ? "border-accent bg-accent text-bg" : "border-line text-muted"}`}
+          >
+            {n}
+          </button>
+        );
+      })}
+    </div>
   );
 }

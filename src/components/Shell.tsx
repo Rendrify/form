@@ -1,61 +1,101 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
-import { asset } from "@/lib/base";
-import { applyTheme, useCollection, useSettings } from "@/lib/hooks";
+import { useEffect, useState, type ReactNode } from "react";
+import { applyTheme, saveSettings, useCollection, useSettings } from "@/lib/hooks";
 import { lock, useUnlocked, type PinRecord } from "@/lib/lock";
-import { useReminders } from "@/lib/reminders";
+import { href, navigate, useRoute } from "@/lib/router";
 import { Icon } from "./Icon";
 import { LockScreen } from "./LockScreen";
+import { FirstLaunch } from "./PinSetup";
 import { Host } from "./ui";
 
-export const NAV = [
-  { href: "/", label: "I dag", icon: "today" },
-  { href: "/products", label: "Produkter", icon: "products" },
-  { href: "/hair", label: "Hår", icon: "hair" },
-  { href: "/skin", label: "Hud", icon: "skin" },
-  { href: "/progress", label: "Framsteg", icon: "progress" },
-  { href: "/grooming", label: "Skötsel", icon: "grooming" },
-  { href: "/goals", label: "Mål", icon: "goals" },
-  { href: "/insights", label: "Analys", icon: "insights" },
-  { href: "/settings", label: "Inställningar", icon: "settings" },
+const TABS = [
+  { path: "/", match: ["", "rutin"], label: "Rutiner", icon: "routines" },
+  { path: "/produkter", match: ["produkter"], label: "Produkter", icon: "products" },
+  { path: "/utveckling", match: ["utveckling"], label: "Utveckling", icon: "development" },
 ];
 
-const TABS = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/more", label: "Mer", icon: "more" }];
-const UNDER_MORE = ["/more", "/insights", "/skin", "/grooming", "/goals", "/settings"];
+/** Lock and settings, top right of each main page. */
+export function HeaderActions() {
+  const kv = useCollection<{ id: string }>("kv");
+  const hasPin = !!kv?.some((k) => k.id === "pin");
+  return (
+    <div className="-mr-2 flex items-center">
+      {hasPin && (
+        <button type="button" onClick={lock} aria-label="Lås FORM" className="flex h-11 w-11 items-center justify-center rounded-full text-muted active:bg-raised">
+          <Icon name="lock" size={21} />
+        </button>
+      )}
+      <a href={href("/installningar")} aria-label="Inställningar" className="flex h-11 w-11 items-center justify-center rounded-full text-muted active:bg-raised">
+        <Icon name="settings" size={22} />
+      </a>
+    </div>
+  );
+}
 
-function clean(path: string) {
-  return path.length > 1 ? path.replace(/\/$/, "") : path;
+function useAutoLock(active: boolean, minutes: number) {
+  useEffect(() => {
+    if (!active) return;
+    let last = Date.now();
+    let hiddenAt = 0;
+    const touch = () => (last = Date.now());
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        // "Directly" locks as the app is left, so the app switcher shows the lock.
+        if (minutes === 0) lock();
+      } else if (hiddenAt && Date.now() - hiddenAt >= minutes * 60_000) {
+        lock();
+      } else touch();
+    };
+    const id = setInterval(() => {
+      if (minutes > 0 && document.visibilityState === "visible" && Date.now() - last >= minutes * 60_000) lock();
+    }, 10_000);
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, touch, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      for (const e of events) window.removeEventListener(e, touch);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [active, minutes]);
+}
+
+/** True once a new version has taken over while this page was open. */
+function useServiceWorker(): boolean {
+  const [updated, setUpdated] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    const hadController = !!navigator.serviceWorker.controller;
+    const onChange = () => hadController && setUpdated(true);
+    navigator.serviceWorker.addEventListener("controllerchange", onChange);
+    let check: (() => void) | null = null;
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        // Look for a new version whenever FORM comes back to the front.
+        check = () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
+        };
+        document.addEventListener("visibilitychange", check);
+      })
+      .catch(() => {});
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+      if (check) document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return updated;
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const path = clean(usePathname() || "/");
+  const route = useRoute();
   const settings = useSettings();
   const kv = useCollection<{ id: string }>("kv");
   const pin = kv?.find((k) => k.id === "pin") as PinRecord | undefined;
   const unlocked = useUnlocked();
-  useReminders();
+  const updated = useServiceWorker();
+  useAutoLock(!!pin && unlocked, settings.lockAfter);
 
-  // Lock when the app has been in the background longer than the chosen time.
-  // "Immediately" locks as it is hidden, so the app switcher preview shows the lock.
-  useEffect(() => {
-    if (!pin) return;
-    let hiddenAt = 0;
-    const onChange = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        if (settings.lockAfter === 0) lock();
-      } else if (hiddenAt && Date.now() - hiddenAt >= settings.lockAfter * 60_000) {
-        lock();
-      }
-    };
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, [pin, settings.lockAfter]);
-
-  // Keep the theme in step with stored settings (e.g. after restoring a backup).
   useEffect(() => {
     if (kv) applyTheme(settings.theme);
   }, [kv, settings.theme]);
@@ -68,16 +108,6 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", on);
   }, [settings.theme]);
 
-  useEffect(() => {
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register(asset("/sw.js"), { scope: asset("/") }).catch(() => {});
-    }
-  }, []);
-
-  const isActive = (href: string) => (href === "/" ? path === "/" || path === "/routines" : path.startsWith(href));
-  const tabActive = (href: string) => (href === "/more" ? UNDER_MORE.some((p) => path.startsWith(p)) : isActive(href));
-
-  // Render nothing from the app until it is known whether a PIN is set.
   if (!kv) return <div className="min-h-dvh bg-bg" />;
   if (pin && !unlocked) {
     return (
@@ -87,62 +117,57 @@ export function Shell({ children }: { children: ReactNode }) {
       </>
     );
   }
+  if (!settings.pinAsked && !pin) {
+    return (
+      <>
+        <FirstLaunch onDone={() => saveSettings(settings, { pinAsked: true })} />
+        <Host />
+      </>
+    );
+  }
+
+  const section = route[0] ?? "";
+  const fullScreen = route[0] === "rutin" && route[2] === "guide";
 
   return (
     <>
-      {/* Sidebar, tablet and desktop */}
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-line px-3 py-6 md:flex">
-        <div className="mb-8 px-3 text-[15px] font-semibold tracking-[0.28em]">FORM</div>
-        <nav className="flex flex-col gap-0.5" aria-label="Huvudmeny">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={isActive(n.href) ? "page" : undefined}
-              className={`flex h-9 items-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors ${
-                isActive(n.href) ? "bg-raised text-fg" : "text-muted hover:text-fg"
-              }`}
-            >
-              <Icon name={n.icon} size={18} />
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <p className="mt-auto px-3 text-[12px] leading-snug text-faint">Sparas bara på den här enheten.</p>
-      </aside>
-
-      <main className="md:pl-56">
-        <div className="animate-fade mx-auto w-full max-w-2xl px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+96px)] md:pt-12 md:pb-16">
+      <main className={fullScreen ? "" : "mx-auto w-full max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+100px)]"}>
+        <div key={route.join("/")} className="animate-rise">
           {children}
         </div>
       </main>
 
-      {/* Tab bar, phone */}
-      <nav
-        aria-label="Huvudmeny"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
-      >
-        <div className="mx-auto flex h-[62px] max-w-2xl">
-          {TABS.map((n) => {
-            const active = tabActive(n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-wide transition-colors ${
-                  active ? "text-fg" : "text-faint"
-                }`}
-              >
-                <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-accent-soft text-accent" : ""}`}>
-                  <Icon name={n.icon} size={22} />
-                </span>
-                {n.label}
-              </Link>
-            );
-          })}
+      {updated && (
+        <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-[60] flex justify-center px-5">
+          <button type="button" onClick={() => location.reload()} className="animate-sheet flex h-11 items-center gap-2 rounded-full border border-line bg-raised px-4 text-[14px] font-medium">
+            Ny version av FORM finns <span className="text-accent">Uppdatera</span>
+          </button>
         </div>
-      </nav>
+      )}
+
+      {!fullScreen && (
+        <nav aria-label="Huvudmeny" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+          <div className="mx-auto flex h-[64px] max-w-xl">
+            {TABS.map((t) => {
+              const active = t.match.includes(section);
+              return (
+                <button
+                  key={t.path}
+                  type="button"
+                  onClick={() => navigate(t.path)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${active ? "text-fg" : "text-faint"}`}
+                >
+                  <span className={`flex h-8 w-16 items-center justify-center rounded-full transition-colors ${active ? "bg-accent-soft text-accent" : ""}`}>
+                    <Icon name={t.icon} size={22} />
+                  </span>
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
       <Host />
     </>
   );

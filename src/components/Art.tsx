@@ -197,16 +197,7 @@ export function ArtTile({ name, size = 48, className = "" }: { name: ArtName; si
   );
 }
 
-const CATEGORY_ART: Record<string, ArtName> = {
-  "Hair styling": "jar",
-  "Hair care": "bottle",
-  Tools: "brush",
-  Skincare: "dropper",
-  Shaving: "razor",
-  Fragrance: "fragrance",
-  Body: "bottle",
-  Other: "jar",
-};
+const CATEGORY_ART: Record<string, ArtName> = { hud: "dropper", har: "jar", annat: "jar" };
 
 /** Picks a container shape from the product's name, falling back to its category. */
 export function productArt(p: { name: string; category: string }): ArtName {
@@ -214,11 +205,14 @@ export function productArt(p: { name: string; category: string }): ArtName {
   if (/dryer|drier|hårtork|hårfön/.test(n)) return "dryer";
   if (/brush|comb|borste|\bkam\b/.test(n)) return "brush";
   if (/razor|shaver|trimmer|blade|rakhyvel|rakapparat/.test(n)) return "razor";
+  if (/tooth|tand/.test(n)) return "brush";
+  if (/brow|bryn/.test(n)) return "brow";
+  if (/deodor|parfym|fragrance|doft/.test(n)) return "fragrance";
   if (/scissor|\bsax/.test(n)) return "scissors";
   if (/powder|dust|puder/.test(n)) return "powder";
-  if (/spray|sprej|elnett|mousse|foam|mist|skum/.test(n)) return "spray";
+  if (/spray|sprej|elnett|mousse|foam|mist|skum|dry shampoo|torrschampo|hairspray|hårspray/.test(n)) return "spray";
   if (/shampoo|schampo|conditioner|balsam|wash|tvätt|cleanser|rengöring|lotion/.test(n)) return "bottle";
-  if (/serum|oil|olja|drops|droppar/.test(n)) return "dropper";
+  if (/serum|oil|olja|drops|droppar|tan/.test(n)) return "dropper";
   if (/gel|cream|kräm|tube|tub\b|spf|sunscreen|solskydd/.test(n)) return "tube";
   if (/clay|lera|pomad|paste|pasta|wax|vax|fib(er|re)|balm/.test(n)) return "jar";
   return CATEGORY_ART[p.category] ?? "jar";
@@ -236,7 +230,6 @@ export function groomingArt(name: string): ArtName {
 /** The product's own photo when there is one, otherwise its illustration. */
 export function ProductThumb({ product, size = 48, className = "" }: { product: { name: string; category: string; image?: string }; size?: number; className?: string }) {
   return product.image ? (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={product.image} alt="" className={`shrink-0 rounded-lg object-cover ${className}`} style={{ width: size, height: size }} />
   ) : (
     <ArtTile name={productArt(product)} size={size} className={className} />

@@ -45,3 +45,15 @@ next-env.d.ts
 form-backup-*.json
 form-routines.ics
 .claude/settings.local.json
+
+# Vite and Playwright
+/dist/
+/test-results/
+/playwright-report/
+/blob-report/
+
+# FORM: the private inventory never belongs in this public repository
+form-mina-produkter*.json
+form-backup-*.json
+*-krypterad.json
+form-rutiner.ics

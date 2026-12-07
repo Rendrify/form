@@ -1,332 +1,93 @@
-import type { GroomingTask, HairRoutine, Product, Routine } from "./types";
+// Starter content for a fresh install. Deliberately generic: it names no brands
+// and no one's own products. A personal inventory comes in through the private
+// import file, which uses the same task ids so history carries over.
 
-const now = () => Date.now();
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+import type { HairPreset, Schedule, Task } from "./types";
 
-function product(p: Partial<Product> & Pick<Product, "id" | "name" | "category">, i: number): Product {
-  return {
-    brand: "",
+const DAILY: Schedule = { kind: "daily" };
+const AS_NEEDED: Schedule = { kind: "asNeeded" };
+const days = (...d: number[]): Schedule => ({ kind: "days", days: d });
+
+type Seed = Omit<Task, "createdAt" | "order" | "enabled" | "optional" | "schedule" | "quantity" | "warnings" | "minutes" | "instructions"> &
+  Partial<Pick<Task, "optional" | "schedule" | "quantity" | "warnings" | "minutes" | "instructions">>;
+
+function build(list: Seed[]): Task[] {
+  const now = Date.now();
+  return list.map((s, i) => ({
+    quantity: "",
+    warnings: "",
     instructions: "",
-    amountPerUse: "",
-    frequency: "As needed",
-    stock: 100,
-    units: 1,
-    notes: "",
-    createdAt: now() + i,
-    ...p,
-  };
+    minutes: 1,
+    optional: false,
+    schedule: DAILY,
+    ...s,
+    order: i,
+    enabled: true,
+    createdAt: now,
+  }));
 }
 
-/** Only products the user said they own. No skincare is invented here. */
-export function seedProducts(): Product[] {
-  return [
-    product({
-      id: "p-sidekick",
-      name: "Sidekick ZERO",
-      brand: "By Vilain",
-      category: "Hair styling",
-      amountPerUse: "4–6 sprayningar",
-      frequency: "Daily",
-      instructions:
-        "Förstyling. Spraya jämnt i handdukstorrt hår från ungefär 20 cm, från rötter till toppar. Arbeta in med fingrarna och föna i form. Ger grunden för volym och textur före slutprodukten.",
-    }, 0),
-    product({
-      id: "p-dynamite",
-      name: "Dynamite Clay",
-      brand: "By Vilain",
-      category: "Hair styling",
-      amountPerUse: "En ärtstor klick",
-      frequency: "Daily",
-      instructions:
-        "Matt lera. Ta en ärtstor klick och gnugga mellan handflatorna tills den blir varm och jämnt fördelad. Applicera i helt torrt hår bakifrån och framåt, rötterna först, och forma sedan. Lägg hellre till lite i taget än att börja med för mycket.",
-    }, 1),
-    product({
-      id: "p-silverfox",
-      name: "Silver Fox",
-      brand: "By Vilain",
-      category: "Hair styling",
-      amountPerUse: "En ärtstor klick",
-      frequency: "Several times a week",
-      instructions:
-        "Stylingvax. Värm en ärtstor klick mellan handflatorna tills den blir genomskinlig. Arbeta in i torrt hår bakifrån och framåt, börja vid rötterna, och definiera formen med fingertopparna.",
-    }, 2),
-    product({
-      id: "p-pomade",
-      name: "Heavy Hold Pomade",
-      brand: "American Crew",
-      category: "Hair styling",
-      amountPerUse: "En fingertoppsstor klick",
-      frequency: "Occasionally",
-      instructions:
-        "Arbeta en fingertoppsstor klick mellan handflatorna. Använd i fuktigt hår för en slätare och blankare finish, eller i torrt hår för fastare stadga. Kamma eller borsta på plats.",
-    }, 3),
-    product({
-      id: "p-mousse",
-      name: "Ultra Strong Mousse",
-      brand: "Cien",
-      category: "Hair styling",
-      amountPerUse: "En klick stor som en golfboll",
-      frequency: "Occasionally",
-      instructions:
-        "Skaka flaskan och tryck ut den upp och ned. Fördela i fuktigt hår, mest vid rötterna, och föna för lyft.",
-    }, 4),
-    product({
-      id: "p-taft",
-      name: "Gel",
-      brand: "Taft",
-      category: "Hair styling",
-      amountPerUse: "En klick stor som ett mynt",
-      frequency: "Occasionally",
-      instructions:
-        "Fördela en klick stor som ett mynt mellan handflatorna. Använd i fuktigt eller torrt hår, styla och låt torka utan att röra.",
-    }, 5),
-    product({
-      id: "p-powder",
-      name: "Texturpuder",
-      category: "Hair styling",
-      amountPerUse: "2–3 lätta skakningar",
-      frequency: "Occasionally",
-      instructions:
-        "Skaka lätt vid rötterna i torrt hår, eller i handflatorna först, och massera in för lyft och grepp. Använd sparsamt, effekten byggs upp snabbt.",
-    }, 6),
-    product({
-      id: "p-elnett",
-      name: "Elnett Extra Strong",
-      brand: "L'Oréal",
-      category: "Hair styling",
-      amountPerUse: "2–3 korta sprutningar",
-      frequency: "Daily",
-      instructions:
-        "Hårspray. Håll flaskan ungefär 30 cm från huvudet och spraya i korta sprutningar över den färdiga frisyren. Borstas ur på kvällen.",
-    }, 7),
-    product({
-      id: "p-noflake",
-      name: "No Flake Shampoo",
-      brand: "By Vilain",
-      category: "Hair care",
-      amountPerUse: "En klick stor som ett mynt",
-      frequency: "Several times a week",
-      instructions:
-        "Massera in i blött hår och hårbotten i ungefär en minut, låt verka en kort stund och skölj ur noga.",
-    }, 8),
-    product({
-      id: "p-conditioner",
-      name: "Apple Fresh Conditioner",
-      brand: "Head & Shoulders",
-      category: "Hair care",
-      amountPerUse: "En klick stor som ett mynt",
-      frequency: "Several times a week",
-      instructions:
-        "Efter schampot, applicera i längder och toppar. Låt verka 1–2 minuter och skölj ur.",
-    }, 9),
-    product({
-      id: "p-hairdryer",
-      name: "Hårtork",
-      category: "Tools",
-      amountPerUse: "3–5 minuter",
-      frequency: "Daily",
-      instructions:
-        "Medelvärme, starkt luftflöde. Torka rötterna först medan du lyfter dem, och rikta sedan luften dit frisyren ska ligga. Avsluta med kalluft för att fixera.",
-    }, 10),
-    product({
-      id: "p-brush",
-      name: "Skelettborste",
-      category: "Tools",
-      amountPerUse: "",
-      frequency: "Daily",
-      instructions:
-        "Ventilerad fönborste. Lyft vid rötterna och följ borsten med hårtorken för att bygga volym och riktning.",
-    }, 11),
-  ];
-}
+export const PRESETS: HairPreset[] = [
+  { id: "A", name: "Natural Flow", description: "Värmeskydd, föning, pomada och en lätt fixering.", order: 0 },
+  { id: "B", name: "Maximum Volume", description: "Mousse som stylingprodukt för mer lyft vid rötterna.", order: 1 },
+  { id: "C", name: "Wet Finish", description: "Gel i stället för pomada, för en blankare finish.", order: 2 },
+  { id: "D", name: "Textured Finish", description: "Matt textur i stället för pomada.", order: 3 },
+];
 
-export function seedRoutines(): Routine[] {
-  return [
-    {
-      id: "r-morning",
-      name: "Morgon",
-      time: "09:00",
-      days: ALL_DAYS,
-      enabled: true,
-      createdAt: now(),
-      steps: [
-        {
-          id: "m1",
-          title: "Tvätta eller skölj håret",
-          detail:
-            "På tvättdagar: massera in en klick schampo stor som ett mynt i hårbotten i ungefär en minut och skölj noga. Andra dagar: skölj bara med ljummet vatten för att nollställa gårdagens frisyr.",
-          productId: "p-noflake",
-          quantity: "En klick stor som ett mynt (tvättdagar)",
-          durationMin: 3,
-        },
-        {
-          id: "m2",
-          title: "Använd balsam",
-          detail:
-            "Bara tvättdagar. Applicera i längder och toppar, inte vid rötterna, så att de förblir lätta. Låt verka 1–2 minuter och skölj ur.",
-          productId: "p-conditioner",
-          quantity: "En klick stor som ett mynt",
-          durationMin: 2,
-        },
-        {
-          id: "m3",
-          title: "Handdukstorka",
-          detail:
-            "Tryck och krama ur med handduken i stället för att gnugga. Sluta när håret är fuktigt men inte droppar.",
-          durationMin: 1,
-        },
-        {
-          id: "m4",
-          title: "Förstyling",
-          detail:
-            "Spraya jämnt från ungefär 20 cm, från rötter till toppar, framtill, på hjässan och i sidorna. Dra igenom med fingrarna så att det fördelas jämnt.",
-          productId: "p-sidekick",
-          quantity: "4–6 sprayningar",
-          durationMin: 1,
-        },
-        {
-          id: "m5",
-          title: "Föna i form",
-          detail:
-            "Medelvärme, starkt luftflöde. Torka rötterna först och lyft dem med skelettborsten mot den riktning de faller. När håret är ungefär 80 % torrt, styr det till sin slutliga form. Avsluta med 15 sekunders kalluft för att fixera.",
-          productId: "p-hairdryer",
-          quantity: "Med skelettborste",
-          durationMin: 5,
-        },
-        {
-          id: "m6",
-          title: "Applicera lera",
-          detail:
-            "Håret måste vara helt torrt. Gnugga en ärtstor klick mellan handflatorna tills den är varm och jämnt fördelad. Applicera bakifrån och framåt, först vid rötterna och sedan ut i längderna. Lägg till lite mer bara om det behövs.",
-          productId: "p-dynamite",
-          quantity: "En ärtstor klick",
-          durationMin: 2,
-        },
-        {
-          id: "m7",
-          title: "Forma",
-          detail:
-            "Forma framsidan och sidorna med fingertopparna. Nyp och vrid små slingor för textur. Kontrollera profilen och baksidan i spegeln.",
-          durationMin: 1,
-        },
-        {
-          id: "m8",
-          title: "Fixera",
-          detail:
-            "Håll flaskan ungefär 30 cm bort och spraya korta sprutningar över den färdiga frisyren. Rör inte håret på några sekunder medan det torkar.",
-          productId: "p-elnett",
-          quantity: "2–3 korta sprutningar",
-          durationMin: 1,
-        },
-      ],
-    },
-    {
-      id: "r-evening",
-      name: "Kväll",
-      time: "00:30",
-      days: ALL_DAYS,
-      enabled: true,
-      createdAt: now() + 1,
-      steps: [
-        {
-          id: "e1",
-          title: "Borsta ur produkterna",
-          detail:
-            "Borsta igenom från rötter till toppar för att lösa upp hårspray och lera innan du sköljer.",
-          productId: "p-brush",
-          durationMin: 1,
-        },
-        {
-          id: "e2",
-          title: "Skölj håret",
-          detail:
-            "Skölj med varmt vatten och massera hårbotten med fingertopparna tills produkten är borta. På tvättdagar kan du schamponera och använda balsam här i stället för på morgonen.",
-          durationMin: 3,
-        },
-        {
-          id: "e3",
-          title: "Torka innan du lägger dig",
-          detail:
-            "Handdukstorka och föna sedan på låg värme tills rötterna är torra. Om du går och lägger dig med blött hår brukar det ligga platt nästa morgon.",
-          productId: "p-hairdryer",
-          quantity: "Låg värme",
-          durationMin: 3,
-        },
-        {
-          id: "e4",
-          title: "Hudvård",
-          detail:
-            "Använd dina egna produkter här. Lägg till dem under Produkter och koppla dem sedan till steget under Redigera rutiner.",
-          durationMin: 3,
-        },
-        {
-          id: "e5",
-          title: "Borsta tänderna och använd tandtråd",
-          detail: "Borsta i två minuter och använd sedan tandtråd.",
-          durationMin: 3,
-        },
-        {
-          id: "e6",
-          title: "Logga dagen",
-          detail:
-            "Notera i Hårlabbet hur dagens frisyr höll, och lägg till en hudanteckning om något har förändrats.",
-          durationMin: 1,
-        },
-      ],
-    },
-  ];
-}
+export function seedTasks(): Task[] {
+  return build([
+    // Morgon
+    { id: "m-hud-skolj", routine: "morgon", category: "hud", title: "Skölj ansiktet", instructions: "Ljummet vatten.\nKlappa torrt försiktigt med en ren handduk.\nGnugga inte.", minutes: 1 },
+    { id: "m-hud-fukt", routine: "morgon", category: "hud", title: "Återfuktning", share: "moisturizer", quantity: "Ungefär en ärta", instructions: "Börja med ungefär en ärtstor mängd och justera tills huden täcks.\nFördela jämnt över ansikte och hals.", minutes: 1 },
+    { id: "m-hud-tan", routine: "morgon", category: "hud", title: "Self Tan", special: "selftan", minutes: 2 },
+    { id: "m-har-kolla", routine: "morgon", category: "har", title: "Kontrollera håret", instructions: "Titta på hur håret ligger efter natten. Morgonen är en snabb uppfräschning, inte en helt ny styling.", minutes: 1 },
+    { id: "m-har-fukta", routine: "morgon", category: "har", title: "Fukta lätt vid behov", optional: true, instructions: "Spraya lite vatten där håret har tappat formen.", minutes: 1 },
+    { id: "m-har-forma", routine: "morgon", category: "har", title: "Forma med kam eller fingrar", share: "hairstyle", instructions: "Använd en grovtandad kam eller fingrarna för att återställa formen bakåt.", minutes: 1 },
+    { id: "m-har-fon", routine: "morgon", category: "har", title: "Föna uppåt och bakåt", optional: true, instructions: "Bara om du behöver mer volym. Lyft rötterna uppåt och styr sedan bakåt.", minutes: 3 },
+    { id: "m-har-kall", routine: "morgon", category: "har", title: "Avsluta med kalluft", optional: true, instructions: "Låt håret svalna i formen du vill ha.", minutes: 1 },
+    { id: "m-har-styling", routine: "morgon", category: "har", title: "Lite stylingprodukt", optional: true, quantity: "Mycket lite", instructions: "Bara om du behöver mer textur eller lyster. Lägg inte på mer produkt i hår som redan känns tungt.", minutes: 1 },
+    { id: "m-har-fix", routine: "morgon", category: "har", title: "Fixering", optional: true, instructions: "Bara om håret behöver mer stadga.", minutes: 1 },
+    { id: "m-annat-tander", routine: "morgon", category: "annat", title: "Borsta tänderna", share: "teeth", quantity: "2 minuter", minutes: 2 },
+    { id: "m-annat-bryn", routine: "morgon", category: "annat", title: "Ögonbrynsgel", share: "brows", quantity: "Ett tunt lager", instructions: "Torka av överflödig gel från borsten.\nBorsta diagonalt uppåt och utåt.\nBehåll den naturliga tjockleken.", minutes: 1 },
+    { id: "m-annat-raka", routine: "morgon", category: "annat", title: "Rakning", share: "shave", schedule: AS_NEEDED, instructions: "Bara om det behövs. Ren rakhyvel, vatten och glid om du har det. Raka varsamt med hårväxten.", minutes: 5 },
+    { id: "m-annat-deo", routine: "morgon", category: "annat", title: "Deodorant", share: "deodorant", minutes: 1 },
+    { id: "m-annat-doft", routine: "morgon", category: "annat", title: "Doft", optional: true, minutes: 1 },
+    { id: "m-annat-hallning", routine: "morgon", category: "annat", title: "Hållning", optional: true, instructions: "Slappna av i axlarna och hitta en bekväm, naturlig hållning.", minutes: 1 },
 
-export function seedGrooming(): GroomingTask[] {
-  const t = now();
-  return [
-    { id: "g-shave", name: "Rakning", intervalDays: 2, history: [], notes: "", createdAt: t },
-    { id: "g-hairwash", name: "Hårtvätt", intervalDays: 2, history: [], notes: "", createdAt: t + 1 },
-    { id: "g-brows", name: "Ögonbrynsvård", intervalDays: 14, history: [], notes: "", createdAt: t + 2 },
-    { id: "g-haircut", name: "Klippning", intervalDays: 28, history: [], notes: "", createdAt: t + 3 },
-  ];
-}
+    // Kväll
+    { id: "k-hud-rengor", routine: "kvall", category: "hud", title: "Rengör ansiktet", instructions: "Rengör varsamt med ljummet vatten. Klappa torrt.", minutes: 2 },
+    { id: "k-hud-rester", routine: "kvall", category: "hud", title: "Ta bort rester av gel och styling", instructions: "Torka bort ögonbrynsgel och stylingrester från huden.", minutes: 1 },
+    { id: "k-hud-fukt", routine: "kvall", category: "hud", title: "Återfuktning", share: "moisturizer", quantity: "Ungefär en ärta", instructions: "Fördela jämnt när eventuell behandling har torkat in, om huden tål det.", minutes: 1 },
+    { id: "k-har-tvatt", routine: "kvall", category: "har", title: "Hårtvätt", schedule: days(0, 2, 4), instructions: "Tvätta bort stylingrester. Schampo och balsam efter vad du har och hur håret känns. Inget krav på daglig tvätt.", minutes: 5 },
+    { id: "k-har-torka", routine: "kvall", category: "har", title: "Torka håret innan du sover", instructions: "Sov inte med blött hår.\nLägg ingen stylingprodukt före sänggåendet.", minutes: 3 },
+    { id: "k-annat-tander", routine: "kvall", category: "annat", title: "Borsta tänderna", share: "teeth", quantity: "2 minuter", minutes: 2 },
+    { id: "k-annat-bryn", routine: "kvall", category: "annat", title: "Ta bort ögonbrynsgel", minutes: 1 },
+    { id: "k-annat-lapp", routine: "kvall", category: "annat", title: "Läppvård", optional: true, instructions: "Om du har en passande produkt.", minutes: 1 },
+    { id: "k-annat-brynvard", routine: "kvall", category: "annat", title: "Ögonbrynsunderhåll", schedule: days(6), instructions: "Putsa enstaka strån. Behåll den naturliga formen.", minutes: 5 },
+    { id: "k-annat-borstar", routine: "kvall", category: "annat", title: "Rengör borstar och kammar", schedule: days(6), minutes: 5 },
+    { id: "k-annat-orngott", routine: "kvall", category: "annat", title: "Byt örngott", schedule: days(6), minutes: 2 },
+    { id: "k-annat-somn", routine: "kvall", category: "annat", title: "Gör dig redo att sova", minutes: 1 },
 
-export function seedHairRoutines(): HairRoutine[] {
-  const t = now();
-  return [
-    {
-      id: "h-matte",
-      name: "Matt textur",
-      hairState: "Towel-dried",
-      products: [
-        { productId: "p-sidekick", quantity: "5 sprayningar" },
-        { productId: "p-dynamite", quantity: "En ärtstor klick" },
-        { productId: "p-elnett", quantity: "2 korta sprutningar" },
-      ],
-      technique:
-        "Förstyla handdukstorrt hår, föna med skelettborsten och lyft vid rötterna, och använd sedan lera i helt torrt hår. Avsluta med hårspray.",
-      createdAt: t,
-    },
-    {
-      id: "h-volume",
-      name: "Volym",
-      hairState: "Damp",
-      products: [
-        { productId: "p-mousse", quantity: "En klick stor som en golfboll" },
-        { productId: "p-silverfox", quantity: "En ärtstor klick" },
-        { productId: "p-powder", quantity: "2 lätta skakningar" },
-      ],
-      technique:
-        "Mousse vid rötterna i fuktigt hår, föna uppåt och bakåt. Vax i torrt hår och sedan texturpuder på hjässan för lyft.",
-      createdAt: t + 1,
-    },
-    {
-      id: "h-slick",
-      name: "Slickad",
-      hairState: "Damp",
-      products: [
-        { productId: "p-pomade", quantity: "En fingertoppsstor klick" },
-        { productId: "p-elnett", quantity: "2 korta sprutningar" },
-      ],
-      technique:
-        "Pomada i fuktigt hår, kamma på plats och föna på låg värme i frisyrens riktning. Lite hårspray för stadga.",
-      createdAt: t + 2,
-    },
-  ];
+    // Fixa mig
+    { id: "f-hud-kolla", routine: "fixa", category: "hud", title: "Redan rengjort i duschen?", instructions: "Har du tvättat ansiktet i duschen behöver du inte göra det igen. Undvik upprepad rengöring.", minutes: 1 },
+    { id: "f-hud-torka", routine: "fixa", category: "hud", title: "Klappa ansiktet torrt", minutes: 1 },
+    { id: "f-hud-fukt", routine: "fixa", category: "hud", title: "Återfuktning", share: "moisturizer", quantity: "Ungefär en ärta", minutes: 1 },
+    { id: "f-hud-tan", routine: "fixa", category: "hud", title: "Self Tan", special: "selftan", minutes: 2 },
+    { id: "f-har-handduk", routine: "fixa", category: "har", title: "Handdukstorka", instructions: "Håret ska vara fuktigt, inte droppande.\nPressa med handduken i stället för att gnugga.", minutes: 2 },
+    { id: "f-har-forstyling", routine: "fixa", category: "har", title: "Värmeskydd och förstyling", presets: ["A", "C", "D"], instructions: "Fördela jämnt i fuktigt hår innan föning.", minutes: 1 },
+    { id: "f-har-mousse", routine: "fixa", category: "har", title: "Mousse", presets: ["B"], instructions: "Fördela i fuktigt hår, mest vid rötterna. Använd värmeskydd enligt förpackningen.", minutes: 1 },
+    { id: "f-har-fon", routine: "fixa", category: "har", title: "Föna för volym vid rötterna", instructions: "Medelvärme, håll fönen i rörelse.\nLyft rötterna uppåt först, styr sedan bakåt.\nPlatta inte till rötterna mot huvudet.", minutes: 6 },
+    { id: "f-har-front", routine: "fixa", category: "har", title: "Forma fronten", instructions: "Lyft och böj fronten bakåt med en rundborste.\nVäxla riktning lite för ett naturligt resultat.\nUndvik två jämna, kompakta partier.", minutes: 3 },
+    { id: "f-har-kall", routine: "fixa", category: "har", title: "Kalluft", instructions: "Låt håret svalna i formen.\nSe till att håret är torrt innan du lägger i slutprodukten.", minutes: 1 },
+    { id: "f-har-pomada", routine: "fixa", category: "har", title: "Pomada", presets: ["A", "B"], quantity: "En halv ärta", instructions: "Gnugga ut ordentligt mellan handflatorna.\nLägg mest i längderna och topparna, inte vid rötterna.\nDela upp några slingor med fingrarna.", minutes: 2 },
+    { id: "f-har-gel", routine: "fixa", category: "har", title: "Gel", presets: ["C"], quantity: "En liten klick", minutes: 2 },
+    { id: "f-har-textur", routine: "fixa", category: "har", title: "Texturprodukt", presets: ["D"], quantity: "En halv ärta", minutes: 2 },
+    { id: "f-har-fix", routine: "fixa", category: "har", title: "Fixering", presets: ["A", "B", "C", "D"], presetOptional: ["C", "D"], instructions: "En lätt, kort dusch på avståndet som står på förpackningen.\nSpraya inte mot ansiktet. Använd i ett ventilerat utrymme.", minutes: 1 },
+    { id: "f-har-kontroll", routine: "fixa", category: "har", title: "Slutkontroll", instructions: "Naturlig volym. Lätt lyster. Inga klumpar. Inte flottigt. Håret ska vara följsamt.", minutes: 1 },
+    { id: "f-annat-raka", routine: "fixa", category: "annat", title: "Rakning", share: "shave", schedule: AS_NEEDED, instructions: "Ren rakhyvel, vatten och glid om du har det. Raka varsamt med hårväxten. Undvik att gå över irriterade partier flera gånger.", minutes: 5 },
+    { id: "f-annat-bryn", routine: "fixa", category: "annat", title: "Ögonbrynsgel", share: "brows", instructions: "Borsta uppåt och utåt. Behåll den naturliga formen.", minutes: 1 },
+    { id: "f-annat-tander", routine: "fixa", category: "annat", title: "Borsta tänderna", share: "teeth", optional: true, instructions: "Om det passar och du inte nyss har gjort det.", minutes: 2 },
+    { id: "f-annat-deo", routine: "fixa", category: "annat", title: "Deodorant och doft", share: "deodorant", minutes: 1 },
+    { id: "f-annat-kontroll", routine: "fixa", category: "annat", title: "Kläder och helhet", optional: true, minutes: 2 },
+  ]);
 }

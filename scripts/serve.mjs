@@ -1,14 +1,14 @@
-// Minimal static server for the production export in ./out.
+// Minimal static server for the production build in ./dist.
 // Usage: node scripts/serve.mjs [port]
 import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const out = join(dirname(fileURLToPath(import.meta.url)), "..", "out");
+const out = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const port = Number(process.argv[2] || process.env.PORT || 3211);
-// Mirror a basePath build, e.g. NEXT_PUBLIC_BASE_PATH=/form, as GitHub Pages does.
-const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "");
+// Mirror a basePath build, e.g. BASE_PATH=/form, as GitHub Pages does.
+const base = (process.env.BASE_PATH || "").replace(/\/$/, "");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -24,7 +24,7 @@ const TYPES = {
 };
 
 if (!existsSync(out)) {
-  console.error("No ./out folder. Run `npm run build` first.");
+  console.error("No ./dist folder. Run `npm run build` first.");
   process.exit(1);
 }
 

@@ -1,0 +1,20 @@
+{
+  "app": "FORM",
+  "kind": "inventory",
+  "version": 1,
+  "products": [
+    { "id": "ex-lotion", "name": "Exempellotion", "brand": "Testmärke", "category": "hud", "ownership": "owned", "purpose": "Återfuktning", "quantity": "En ärta", "instructions": "Fördela jämnt.", "frequency": "Dagligen", "warnings": "", "notes": "", "createdAt": 0 },
+    { "id": "ex-paste", "name": "Exempelpasta", "brand": "Testmärke", "category": "har", "ownership": "owned", "aliases": ["Gammal pasta"], "purpose": "Textur", "quantity": "En halv ärta", "instructions": "", "frequency": "", "warnings": "", "notes": "", "createdAt": 0 },
+    { "id": "ex-maybe", "name": "Kanske-schampo", "brand": "", "category": "har", "ownership": "confirm", "purpose": "", "quantity": "", "instructions": "", "frequency": "", "warnings": "", "notes": "", "createdAt": 0 },
+    { "id": "ex-gel", "name": "Exempelgel för bryn", "brand": "", "category": "annat", "ownership": "owned", "purpose": "", "quantity": "", "instructions": "", "frequency": "", "warnings": "", "notes": "", "createdAt": 0 }
+  ],
+  "tasks": [
+    { "id": "m-hud-fukt", "routine": "morgon", "category": "hud", "order": 0, "title": "Exempellotion", "productId": "ex-lotion", "share": "moisturizer", "quantity": "En ärta", "instructions": "Fördela jämnt.", "warnings": "", "minutes": 1, "optional": false, "enabled": true, "schedule": { "kind": "daily" }, "createdAt": 0 },
+    { "id": "m-har-paste", "routine": "morgon", "category": "har", "order": 1, "title": "Exempelpasta", "productId": "ex-paste", "quantity": "En halv ärta", "instructions": "", "warnings": "", "minutes": 1, "optional": false, "enabled": true, "schedule": { "kind": "daily" }, "createdAt": 0 },
+    { "id": "m-annat-bryn", "routine": "morgon", "category": "annat", "order": 2, "title": "Exempelgel för bryn", "productId": "ex-gel", "share": "brows", "quantity": "", "instructions": "", "warnings": "", "minutes": 1, "optional": false, "enabled": true, "schedule": { "kind": "daily" }, "createdAt": 0 },
+    { "id": "k-har-tvatt", "routine": "kvall", "category": "har", "order": 3, "title": "Tvätta med kanske-schampo", "productId": "ex-maybe", "quantity": "", "instructions": "", "warnings": "", "minutes": 3, "optional": false, "enabled": true, "schedule": { "kind": "daily" }, "createdAt": 0 },
+    { "id": "f-har-fon", "routine": "fixa", "category": "har", "order": 4, "title": "Föna", "quantity": "", "instructions": "", "warnings": "", "minutes": 5, "optional": false, "enabled": true, "schedule": { "kind": "daily" }, "createdAt": 0 }
+  ],
+  "selftan": { "enabled": false },
+  "settings": { "defaultPreset": "A" }
+}

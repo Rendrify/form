@@ -4,34 +4,14 @@
     {
       "name": "form-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--",
-        "--port",
-        "3210"
-      ],
+      "runtimeArgs": ["run", "dev", "--", "--port", "3210"],
       "port": 3210
-    },
-    {
-      "name": "form-preview",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "scripts/serve.mjs",
-        "3220"
-      ],
-      "port": 3220
     },
     {
       "name": "form-pages",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "scripts/serve.mjs",
-        "3240"
-      ],
-      "env": {
-        "NEXT_PUBLIC_BASE_PATH": "/form"
-      },
+      "runtimeArgs": ["scripts/serve.mjs", "3240"],
+      "env": { "BASE_PATH": "/form" },
       "port": 3240,
       "url": "http://localhost:3240"
     }

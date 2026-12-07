@@ -1,6 +1,4 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteEverything } from "@/lib/db";
 import { checkPin, clearPin, readAttempts, recordFailure, resetAttempts, triesLeft, unlock } from "@/lib/lock";
 import { Icon } from "./Icon";
@@ -11,23 +9,34 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
 /** Numeric keypad with dots. Calls onComplete when `length` digits are entered. */
 export function PinPad({ length, onComplete, disabled, error }: { length: number; onComplete: (pin: string) => void; disabled?: boolean; error?: boolean }) {
   const [pin, setPin] = useState("");
+  // The latest value, so quick taps never see a stale PIN and a full PIN is
+  // reported exactly once.
+  const current = useRef("");
 
   const press = useCallback(
     (k: string) => {
       if (disabled) return;
-      if (k === "del") return setPin((p) => p.slice(0, -1));
-      setPin((p) => {
-        const next = (p + k).slice(0, length);
-        if (next.length === length) setTimeout(() => onComplete(next), 90);
-        return next;
-      });
+      const p = current.current;
+      if (k === "del") {
+        current.current = p.slice(0, -1);
+      } else {
+        if (p.length >= length) return;
+        current.current = p + k;
+        if (current.current.length === length) {
+          const done = current.current;
+          setTimeout(() => onComplete(done), 90);
+        }
+      }
+      setPin(current.current);
     },
     [disabled, length, onComplete],
   );
 
   // A wrong PIN clears the dots.
   useEffect(() => {
-    if (error) queueMicrotask(() => setPin(""));
+    if (!error) return;
+    current.current = "";
+    queueMicrotask(() => setPin(""));
   }, [error]);
 
   useEffect(() => {

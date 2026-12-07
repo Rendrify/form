@@ -94,6 +94,53 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M16 16l4.500 4.500" />
     </>
   ),
+  routines: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M3.5 6l1.200 1.200L7 5M3.5 12l1.200 1.200L7 11" />
+      <circle cx="5" cy="18" r="1.300" />
+    </>
+  ),
+  development: (
+    <>
+      <path d="M4 20V4M4 20h16" />
+      <path d="M7.5 15.500l3.500-4 3 2.500 5-6.500" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10.500" width="14" height="10" rx="2" />
+      <path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" />
+    </>
+  ),
+  play: <path d="M8 5.500v13l10.500-6.500z" />,
+  list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  alert: (
+    <>
+      <path d="M12 4l9 16H3z" />
+      <path d="M12 10v4.500M12 17.300v.200" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.500" />
+      <path d="M12 11v5.500M12 7.800v.200" />
+    </>
+  ),
+  undo: <path d="M9 7L4.500 11.500 9 16M5 11.500h9.500a5 5 0 0 1 0 10H11" />,
+  skip: <path d="M6 6l7 6-7 6zM17 6v12" />,
+  timer: (
+    <>
+      <circle cx="12" cy="13.500" r="7" />
+      <path d="M12 10v3.500l2.500 1.500M10 3h4" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.500" y="5" width="17" height="15.500" rx="2" />
+      <path d="M3.500 9.500h17M8 3v4M16 3v4" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof PATHS;

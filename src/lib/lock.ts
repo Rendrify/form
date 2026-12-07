@@ -1,13 +1,11 @@
-"use client";
-
 // PIN lock. This is a privacy screen in front of the app; it does not encrypt
 // the data in IndexedDB. Only a salted PBKDF2 hash of the PIN is stored.
 
 import { useSyncExternalStore } from "react";
 import { getOne, put, remove } from "./db";
 
-export const PIN_MIN = 4;
-export const PIN_MAX = 8;
+/** New PINs are four digits. A longer PIN set by an earlier version still works. */
+export const PIN_LENGTH = 4;
 const ITERATIONS = 150_000;
 
 export interface PinRecord {
@@ -27,10 +25,10 @@ async function derive(pin: string, salt: Uint8Array, iterations: number): Promis
   return b64(bits);
 }
 
-export const validPin = (pin: string) => new RegExp(`^\\d{${PIN_MIN},${PIN_MAX}}$`).test(pin);
+export const validPin = (pin: string) => /^\d{4}$/.test(pin);
 
 export async function setPin(pin: string): Promise<void> {
-  if (!validPin(pin)) throw new Error(`Använd ${PIN_MIN} till ${PIN_MAX} siffror.`);
+  if (!validPin(pin)) throw new Error("PIN-koden ska vara fyra siffror.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await derive(pin, salt, ITERATIONS);
   // The person setting the PIN is already in; keep this session open.
