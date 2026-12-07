@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addDays, diffDays, logicalToday, startOfWeek, weekdayIndex } from "../src/lib/dates";
-import { currentStreak, dayProgress, groomingLabel, groomingStatus, routinesOn } from "../src/lib/logic";
+import { currentStreak, dayProgress, groomingLabel, groomingStatus, routinesOn, withStepImage } from "../src/lib/logic";
 import { routinesToICS } from "../src/lib/reminders";
 import { seedProducts, seedRoutines } from "../src/lib/seed";
 import type { Completion, Routine } from "../src/lib/types";
@@ -67,4 +67,13 @@ test("starter data has no invented skincare and every step product exists", () =
   assert.ok(!products.some((p) => p.category === "Skincare"));
   const ids = new Set(products.map((p) => p.id));
   for (const r of seedRoutines()) for (const s of r.steps) if (s.productId) assert.ok(ids.has(s.productId), s.productId);
+});
+
+test("a step photo is set and removed without touching other steps", () => {
+  const r = routine();
+  const set = withStepImage(r, "b", "data:image/jpeg;base64,x");
+  assert.equal(set.steps[1].image, "data:image/jpeg;base64,x");
+  assert.equal(set.steps[0].image, undefined);
+  assert.equal(r.steps[1].image, undefined);
+  assert.equal(withStepImage(set, "b", undefined).steps[1].image, undefined);
 });

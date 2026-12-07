@@ -12,6 +12,11 @@ export function routinesOn(routines: Routine[], date: string, dayStartHour: numb
     .sort((a, b) => key(a) - key(b));
 }
 
+/** The routine with one step's own photo set, or removed when `image` is undefined. */
+export function withStepImage(r: Routine, stepId: string, image: string | undefined): Routine {
+  return { ...r, steps: r.steps.map((s) => (s.id === stepId ? { ...s, image } : s)) };
+}
+
 export function routineDone(r: Routine, c: Completion | undefined): number {
   if (!c) return 0;
   return r.steps.filter((s) => c.done.includes(s.id)).length;

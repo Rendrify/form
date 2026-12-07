@@ -45,6 +45,8 @@ export interface RoutineStep {
   productId?: ID;
   quantity?: string;
   durationMin: number;
+  /** The user's own photo for a step with no product. Resized JPEG data URL. */
+  image?: string;
 }
 
 export interface Routine {

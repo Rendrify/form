@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Art, ArtTile, ProductThumb, groomingArt, type ArtName } from "@/components/Art";
+import { Art, ArtTile, groomingArt, type ArtName } from "@/components/Art";
 import { Icon } from "@/components/Icon";
+import { StepPhoto } from "@/components/StepPhoto";
 import { Bar, Button, CheckBox, EmptyState, Group, IconButton, Loading, PageHeader, Ring, RingLabel, Section, buttonClass, toast } from "@/components/ui";
 import { addDays, diffDays, fmt, fmtLong, fromISO, startOfWeek, WEEKDAYS } from "@/lib/dates";
 import { put } from "@/lib/db";
@@ -213,12 +214,10 @@ export default function TodayPage() {
                       return (
                         <div key={s.id} className="px-3.5 py-2.5">
                           <div className="flex items-center gap-3">
-                            <button type="button" aria-expanded={expanded} onClick={() => setOpenStep(expanded ? null : key)} className={`flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity ${checked ? "opacity-50" : ""}`}>
-                              {product ? (
-                                <ProductThumb product={product} size={44} />
-                              ) : (
-                                <span className="num flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-raised text-[15px] text-muted">{i + 1}</span>
-                              )}
+                            <div className={`transition-opacity ${checked ? "opacity-50" : ""}`}>
+                              <StepPhoto routine={r} step={s} product={product} number={i + 1} />
+                            </div>
+                            <button type="button" aria-expanded={expanded} onClick={() => setOpenStep(expanded ? null : key)} className={`flex min-h-11 min-w-0 flex-1 items-center text-left transition-opacity ${checked ? "opacity-50" : ""}`}>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{s.title}</span>
                                 <span className="block truncate text-[13px] text-muted">{meta.length ? meta.join(" · ") : `${s.durationMin} min`}</span>
