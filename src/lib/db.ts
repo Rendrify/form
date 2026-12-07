@@ -149,7 +149,9 @@ export async function exportAll(includePhotos: boolean): Promise<Backup> {
   const stores: Backup["stores"] = {};
   for (const s of STORES) {
     if (!includePhotos && (s === "photos" || s === "photoData")) continue;
-    stores[s] = (await db.getAll(s)) as Row[];
+    const rows = (await db.getAll(s)) as Row[];
+    // The PIN belongs to this device, not to the data.
+    stores[s] = s === "kv" ? rows.filter((r) => r.id !== "pin") : rows;
   }
   return { app: "FORM", version: 1, exportedAt: new Date().toISOString(), includesPhotos: includePhotos, stores };
 }
@@ -169,6 +171,7 @@ export function validateBackup(data: unknown): data is Backup {
 /** Replaces everything on this device with the contents of the backup. */
 export async function importAll(backup: Backup): Promise<void> {
   const db = await getDB();
+  const pin = await db.get("kv", "pin");
   const tx = db.transaction([...STORES], "readwrite");
   for (const s of STORES) {
     const rows = backup.stores[s];
@@ -179,6 +182,8 @@ export async function importAll(backup: Backup): Promise<void> {
     for (const row of rows ?? []) os.put(row);
   }
   tx.objectStore("kv").put({ id: "meta", seeded: true, seededAt: Date.now() });
+  tx.objectStore("kv").delete("pin");
+  if (pin) tx.objectStore("kv").put(pin);
   await tx.done;
   await reloadAll();
 }

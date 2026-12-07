@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { asset } from "@/lib/base";
 import { applyTheme, useCollection, useSettings } from "@/lib/hooks";
+import { lock, useUnlocked, type PinRecord } from "@/lib/lock";
 import { useReminders } from "@/lib/reminders";
 import { Icon } from "./Icon";
+import { LockScreen } from "./LockScreen";
 import { Host } from "./ui";
 
 export const NAV = [
@@ -30,8 +33,27 @@ function clean(path: string) {
 export function Shell({ children }: { children: ReactNode }) {
   const path = clean(usePathname() || "/");
   const settings = useSettings();
-  const kv = useCollection("kv");
+  const kv = useCollection<{ id: string }>("kv");
+  const pin = kv?.find((k) => k.id === "pin") as PinRecord | undefined;
+  const unlocked = useUnlocked();
   useReminders();
+
+  // Lock when the app has been in the background longer than the chosen time.
+  // "Immediately" locks as it is hidden, so the app switcher preview shows the lock.
+  useEffect(() => {
+    if (!pin) return;
+    let hiddenAt = 0;
+    const onChange = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        if (settings.lockAfter === 0) lock();
+      } else if (hiddenAt && Date.now() - hiddenAt >= settings.lockAfter * 60_000) {
+        lock();
+      }
+    };
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, [pin, settings.lockAfter]);
 
   // Keep the theme in step with stored settings (e.g. after restoring a backup).
   useEffect(() => {
@@ -48,12 +70,23 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register(asset("/sw.js"), { scope: asset("/") }).catch(() => {});
     }
   }, []);
 
   const isActive = (href: string) => (href === "/" ? path === "/" || path === "/routines" : path.startsWith(href));
   const tabActive = (href: string) => (href === "/more" ? UNDER_MORE.some((p) => path.startsWith(p)) : isActive(href));
+
+  // Render nothing from the app until it is known whether a PIN is set.
+  if (!kv) return <div className="min-h-dvh bg-bg" />;
+  if (pin && !unlocked) {
+    return (
+      <>
+        <LockScreen length={pin.length} />
+        <Host />
+      </>
+    );
+  }
 
   return (
     <>

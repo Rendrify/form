@@ -14,15 +14,27 @@ npm test
 npm run typecheck
 ```
 
+## Live app and deployment
+
+https://rendrify.github.io/form/
+
+Every push to `main` runs the typecheck, tests and build in GitHub Actions and
+publishes `out/` to GitHub Pages. Only the app's code is published; records and
+photos stay in the browser storage of the device that created them.
+
 ## Install on iPhone
 
-The service worker (offline use) requires HTTPS, so `http://<your-pc-ip>` is not enough.
-Host the contents of `out/` at the root of any static HTTPS host, open it in Safari,
-then Share → Add to Home Screen. Only the app's code is hosted; records and photos
-stay in the phone's storage.
+Open https://rendrify.github.io/form/ in Safari, tap Share, then Add to Home Screen.
+It then opens full screen and works offline.
 
 Data is tied to the address and the installed app. Export a backup (Settings) before
-changing host, and now and then in general.
+changing address, and now and then in general.
+
+## PIN lock
+
+Settings → Privacy lock. The PIN is stored only as a salted hash, is never included
+in backups, and cannot be recovered; a forgotten PIN means erasing the data on that
+device. It is a privacy screen, not encryption.
 
 ## Reminders
 

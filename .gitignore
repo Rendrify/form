@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# FORM: never commit user data or local tooling state
+*.form-backup.json
+form-backup-*.json
+form-routines.ics
+.claude/settings.local.json

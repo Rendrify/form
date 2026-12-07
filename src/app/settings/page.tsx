@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
+import { PinSettings } from "@/components/PinSettings";
 import { Button, Field, Group, Loading, PageHeader, Section, Segmented, Select, Sheet, TextInput, Toggle, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
 import { pad } from "@/lib/dates";
 import { clearStores, countRows, deleteEverything, exportAll, importAll, put, resetToDefaults, validateBackup, type StoreName } from "@/lib/db";
@@ -220,6 +221,8 @@ export default function SettingsPage() {
         </p>
       </Section>
 
+      <PinSettings />
+
       <Section title="Appearance">
         <Segmented
           value={settings.theme}
@@ -289,7 +292,7 @@ export default function SettingsPage() {
               Reset
             </Button>
           </Row>
-          <Row title="Delete everything" body="Leaves FORM completely empty.">
+          <Row title="Delete everything" body="Leaves FORM completely empty and removes the PIN.">
             <Button size="sm" variant="danger" onClick={() => setWiping(true)}>
               Delete
             </Button>

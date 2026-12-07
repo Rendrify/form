@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "out");
+const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "");
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -41,10 +42,12 @@ for (const file of walk(out).sort()) {
   if (rel.split("/").slice(0, -1).some((dir) => dir.startsWith("__next."))) continue;
   hash.update(rel).update(readFileSync(file));
   // out/products/index.html is served at /products/
-  urls.push("/" + (rel === "index.html" ? "" : rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel));
+  urls.push(base + "/" + (rel === "index.html" ? "" : rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel));
 }
 
 const version = hash.digest("hex").slice(0, 12);
 const template = readFileSync(join(root, "scripts", "sw.template.js"), "utf8");
 writeFileSync(join(out, "sw.js"), template.replace("__VERSION__", version).replace("__PRECACHE__", JSON.stringify(urls)));
+// Pages serves files as-is; this stops it treating _next/ as a Jekyll folder.
+writeFileSync(join(out, ".nojekyll"), "");
 console.log(`service worker: ${urls.length} files precached, version ${version}`);

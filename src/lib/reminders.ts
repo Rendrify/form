@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { asset } from "./base";
 import { addDays, fromISO, logicalToday, pad, timeToMinutes, toISO, weekdayIndex } from "./dates";
 import { useCollection, useSettings } from "./hooks";
 import { completionId, groomingLabel, groomingStatus, isDue, routineDone, routinesOn } from "./logic";
@@ -14,8 +15,8 @@ export async function notify(title: string, body: string, tag: string) {
   if (!notificationsSupported() || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, tag, icon: "/icons/icon-192.png" });
-    else new Notification(title, { body, tag, icon: "/icons/icon-192.png" });
+    if (reg) await reg.showNotification(title, { body, tag, icon: asset("/icons/icon-192.png") });
+    else new Notification(title, { body, tag, icon: asset("/icons/icon-192.png") });
   } catch {}
 }
 

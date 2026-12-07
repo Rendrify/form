@@ -183,6 +183,8 @@ export interface Settings {
   remindersEnabled: boolean;
   remindRoutines: boolean;
   remindGrooming: boolean;
+  /** Minutes in the background before the PIN is asked for again. */
+  lockAfter: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -191,4 +193,5 @@ export const DEFAULT_SETTINGS: Settings = {
   remindersEnabled: false,
   remindRoutines: true,
   remindGrooming: true,
+  lockAfter: 0,
 };

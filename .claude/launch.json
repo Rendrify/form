@@ -21,6 +21,19 @@
         "3220"
       ],
       "port": 3220
+    },
+    {
+      "name": "form-pages",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve.mjs",
+        "3240"
+      ],
+      "env": {
+        "NEXT_PUBLIC_BASE_PATH": "/form"
+      },
+      "port": 3240,
+      "url": "http://localhost:3240"
     }
   ]
 }

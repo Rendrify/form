@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "out");
 const port = Number(process.argv[2] || process.env.PORT || 3211);
+// Mirror a basePath build, e.g. NEXT_PUBLIC_BASE_PATH=/form, as GitHub Pages does.
+const base = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/$/, "");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -27,7 +29,18 @@ if (!existsSync(out)) {
 }
 
 createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (base) {
+    if (path === base) {
+      res.writeHead(301, { Location: `${base}/` }).end();
+      return;
+    }
+    if (!path.startsWith(`${base}/`)) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    path = path.slice(base.length);
+  }
   let file = normalize(join(out, path));
   if (!file.startsWith(out)) {
     res.writeHead(403).end();
@@ -45,4 +58,4 @@ createServer((req, res) => {
     "Cache-Control": file.endsWith("sw.js") ? "no-cache" : "public, max-age=0",
   });
   res.end(readFileSync(file));
-}).listen(port, () => console.log(`FORM is running at http://localhost:${port}`));
+}).listen(port, () => console.log(`FORM is running at http://localhost:${port}${base}/`));

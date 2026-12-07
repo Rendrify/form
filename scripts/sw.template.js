@@ -7,6 +7,8 @@
 const VERSION = "__VERSION__";
 const CACHE = `form-${VERSION}`;
 const PRECACHE = __PRECACHE__;
+// "/" locally, "/form/" on GitHub Pages.
+const ROOT = new URL(self.registration.scope).pathname;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -55,7 +57,7 @@ self.addEventListener("fetch", (event) => {
         return res;
       } catch (err) {
         if (req.mode === "navigate") {
-          const home = await cache.match("/");
+          const home = await cache.match(ROOT);
           if (home) return home;
         }
         throw err;
