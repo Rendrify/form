@@ -1,0 +1,31 @@
+// Runs after `next build`. Walks the static export and writes out/sw.js with a
+// precache list of every file, versioned by a hash of that list's contents.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const out = join(root, "out");
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+
+const hash = createHash("sha256");
+const urls = [];
+for (const file of walk(out).sort()) {
+  const rel = relative(out, file).split(sep).join("/");
+  if (rel === "sw.js" || rel === "404.html" || rel.startsWith("404/")) continue;
+  hash.update(rel).update(readFileSync(file));
+  // out/products/index.html is served at /products/
+  urls.push("/" + (rel === "index.html" ? "" : rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel));
+}
+
+const version = hash.digest("hex").slice(0, 12);
+const template = readFileSync(join(root, "scripts", "sw.template.js"), "utf8");
+writeFileSync(join(out, "sw.js"), template.replace("__VERSION__", version).replace("__PRECACHE__", JSON.stringify(urls)));
+console.log(`service worker: ${urls.length} files precached, version ${version}`);
