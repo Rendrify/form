@@ -6,6 +6,7 @@ import { NAV } from "@/components/Shell";
 import { Group, PageHeader } from "@/components/ui";
 
 const DESCRIPTIONS: Record<string, string> = {
+  "/insights": "Findings, experiments and weekly review",
   "/skin": "Redness, acne, dryness and product use",
   "/grooming": "Shaving, eyebrows, hair wash and haircuts",
   "/goals": "What you are working towards",
@@ -17,7 +18,7 @@ export default function MorePage() {
     <>
       <PageHeader title="More" />
       <Group>
-        {NAV.filter((n) => DESCRIPTIONS[n.href]).map((n) => (
+        {Object.keys(DESCRIPTIONS).map((href) => NAV.find((n) => n.href === href)!).map((n) => (
           <Link key={n.href} href={n.href} className="flex items-center gap-3.5 px-3.5 py-3.5 active:bg-raised">
             <Icon name={n.icon} size={22} className="text-muted" />
             <div className="min-w-0 flex-1">

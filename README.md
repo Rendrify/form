@@ -30,6 +30,16 @@ Web notifications only fire while FORM is open or recently backgrounded. For ale
 when it is closed, export your routines to Calendar from Settings (re-export after
 changing times).
 
+## Intelligence
+
+Rule-based and entirely local, in `src/lib/intelligence/`. No AI service is involved.
+
+- A comparison needs at least 3 records on each side; below that it reports "not enough data".
+- A gap is reported only if it is at least 0.5 points and about twice what the scatter explains.
+- Findings are labelled as your record, a correlation, or an experiment result.
+- One experiment runs at a time.
+- Routines are edited only when you approve a change, and approved changes can be undone.
+
 ## Layout
 
 - `src/app/` one folder per screen

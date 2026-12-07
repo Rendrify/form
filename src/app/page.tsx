@@ -8,6 +8,7 @@ import { addDays, diffDays, fmt, fmtLong, fromISO, startOfWeek, WEEKDAYS } from 
 import { put } from "@/lib/db";
 import { useCollection, useSettings, useToday } from "@/lib/hooks";
 import { completionId, currentStreak, dayProgress, groomingLabel, groomingStatus, isDue, routineDone, routinesOn } from "@/lib/logic";
+import type { Plan } from "@/lib/intelligence/review";
 import type { Completion, GroomingTask, Product, Routine } from "@/lib/types";
 
 export default function TodayPage() {
@@ -17,6 +18,7 @@ export default function TodayPage() {
   const completions = useCollection<Completion>("completions");
   const products = useCollection<Product>("products");
   const tasks = useCollection<GroomingTask>("groomingTasks");
+  const plans = useCollection<Plan>("plans");
 
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
@@ -41,6 +43,13 @@ export default function TodayPage() {
   const dayRoutines = routinesOn(routines, date, dayStartHour);
   const firstIncomplete = dayRoutines.find((r) => routineDone(r, comps.get(completionId(date, r.id))) < r.steps.length);
   const dueTasks = tasks.filter((t) => isDue(groomingStatus(t, today)));
+  const plan = plans?.find((p) => p.days.some((d) => d.date === date));
+  const planned = plan?.days.find((d) => d.date === date)?.items ?? [];
+
+  const togglePlanned = (id: string) => {
+    if (!plan) return;
+    void put<Plan>("plans", { ...plan, days: plan.days.map((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)) })) });
+  };
 
   const select = (d: string) => {
     setPicked(d === today ? null : d);
@@ -127,6 +136,24 @@ export default function TodayPage() {
           })}
         </div>
       </div>
+
+      {planned.length > 0 && (
+        <Section title="This week's plan">
+          <Group>
+            {planned.map((item) => (
+              <div key={item.id} className="flex items-start gap-3 px-3.5 py-3">
+                <div className="pt-0.5">
+                  <CheckBox checked={!!item.done} disabled={isFuture} onChange={() => togglePlanned(item.id)} label={item.text} />
+                </div>
+                <div className="min-w-0">
+                  <div className={`font-medium ${item.done ? "text-muted line-through decoration-faint" : ""}`}>{item.text}</div>
+                  <div className="text-[13px] text-muted">{item.reason}</div>
+                </div>
+              </div>
+            ))}
+          </Group>
+        </Section>
+      )}
 
       {/* Routines */}
       {dayRoutines.length === 0 ? (
@@ -245,6 +272,19 @@ export default function TodayPage() {
           </Group>
         </Section>
       )}
+
+      <Section>
+        <Group>
+          <Link href="/insights" className="flex items-center gap-3 px-3.5 py-3 active:bg-raised">
+            <Icon name="insights" size={20} className="text-accent" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">Intelligence</div>
+              <div className="text-[13px] text-muted">Weekly review, findings and experiments</div>
+            </div>
+            <Icon name="chevronRight" size={16} className="text-faint" />
+          </Link>
+        </Group>
+      </Section>
 
       {/* History */}
       <Section title="History">

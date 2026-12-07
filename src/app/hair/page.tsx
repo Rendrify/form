@@ -5,6 +5,7 @@ import { AddButton, Button, EmptyState, Field, Group, IconButton, Loading, PageH
 import { fmtTime, relDay } from "@/lib/dates";
 import { put, remove, uid } from "@/lib/db";
 import { useCollection, useNow, useToday } from "@/lib/hooks";
+import { nextArm, type Experiment } from "@/lib/intelligence/experiments";
 import {
   CHECKPOINTS,
   CHECKPOINT_HOURS,
@@ -42,6 +43,7 @@ export default function HairLabPage() {
   const routines = useCollection<HairRoutine>("hairRoutines");
   const logs = useCollection<HairLog>("hairLogs");
   const products = useCollection<Product>("products");
+  const experiments = useCollection<Experiment>("experiments");
   const today = useToday();
   const now = useNow();
   const [tab, setTab] = useState<Tab>("trials");
@@ -77,6 +79,28 @@ export default function HairLabPage() {
         checkpoints: {},
         rating: 0,
         notes: "",
+      },
+    });
+  };
+
+  const experiment = experiments?.find((e) => e.status === "active" && e.hair);
+  const startArm = (e: Experiment, arm: "A" | "B") => {
+    const r = routines.find((x) => x.id === e.hair!.baseRoutineId);
+    setStarting(false);
+    setEditLog({
+      isNew: true,
+      log: {
+        id: uid(),
+        routineId: e.hair!.baseRoutineId,
+        routineName: `${r?.name ?? "Experiment"} (${arm})`,
+        date: today,
+        startedAt: Date.now(),
+        products: e.hair!.arms[arm].map((p) => ({ ...p })),
+        checkpoints: {},
+        rating: 0,
+        notes: "",
+        experimentId: e.id,
+        arm,
       },
     });
   };
@@ -169,6 +193,19 @@ export default function HairLabPage() {
       {tab === "compare" && <Compare routines={sortedRoutines} logs={logs} />}
 
       <Sheet open={starting} onClose={() => setStarting(false)} title="Start a trial">
+        {experiment && (
+          <div className="mb-5">
+            <p className="mb-2 text-[14px] text-muted">Experiment: {experiment.title}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(["A", "B"] as const).map((arm) => (
+                <Button key={arm} variant={nextArm(experiment, logs) === arm ? "primary" : "secondary"} onClick={() => startArm(experiment, arm)}>
+                  Version {arm}
+                  {nextArm(experiment, logs) === arm ? " (next)" : ""}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mb-3 text-[14px] text-muted">Which routine are you styling with?</p>
         <Group>
           {sortedRoutines.map((r) => (
@@ -334,6 +371,18 @@ function TrialSheet({ initial, isNew, products, onClose }: { initial: HairLog; i
       <Field label="Styled at" hint="The 4 h and 8 h checks are timed from here.">
         <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={`${inputClass} num`} />
       </Field>
+      <Field label="Hair washed before styling?">
+        <Segmented
+          value={l.washed === undefined ? "unset" : l.washed ? "yes" : "no"}
+          onChange={(v) => set({ washed: v === "unset" ? undefined : v === "yes" })}
+          options={[
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+            { value: "unset", label: "Not noted" },
+          ]}
+        />
+      </Field>
+      {l.arm && <p className="-mt-2 mb-4 text-[12px] text-accent">Experiment version {l.arm}. Keep the products as listed, or the trial is not counted.</p>}
       <ProductUses value={l.products} onChange={(products) => set({ products })} products={products} />
 
       {CHECKPOINTS.map((k) => {

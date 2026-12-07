@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { AddButton, Bar, Button, Chips, EmptyState, Field, Group, Loading, PageHeader, Section, Select, Sheet, TextArea, TextInput, buttonClass, confirmAction, toast } from "@/components/ui";
+import { AddButton, Bar, Button, Chips, EmptyState, Field, Group, Loading, PageHeader, Section, Select, Sheet, TextArea, TextInput, buttonClass, confirmAction, inputClass, toast } from "@/components/ui";
 import { put, remove, uid } from "@/lib/db";
 import { resizeImage } from "@/lib/files";
 import { useCollection } from "@/lib/hooks";
@@ -209,6 +209,9 @@ function ProductSheet({ initial, isNew, onClose }: { initial: Product; isNew: bo
       </div>
       <Field label="Amount per use">
         <TextInput value={p.amountPerUse} onChange={(e) => set({ amountPerUse: e.target.value })} placeholder="e.g. Pea-sized amount" />
+      </Field>
+      <Field label="Started using" hint="Optional. Intelligence compares skin entries before and after this date.">
+        <input type="date" value={p.startedOn ?? ""} onChange={(e) => set({ startedOn: e.target.value || undefined })} className={`${inputClass} num`} />
       </Field>
       <Field label="Instructions">
         <TextArea rows={4} value={p.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder="How you use it" />

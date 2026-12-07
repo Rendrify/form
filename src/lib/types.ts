@@ -34,6 +34,8 @@ export interface Product {
   units: number; // containers owned
   notes: string;
   createdAt: number;
+  /** When the user started using it. Used to compare skin entries before and after. */
+  startedOn?: string;
 }
 
 export interface RoutineStep {
@@ -108,6 +110,10 @@ export interface HairLog {
   checkpoints: Partial<Record<CheckpointKey, HairCheckpoint>>;
   rating: number; // 0 = not rated
   notes: string;
+  /** Conditions, recorded so comparisons can say when they were not alike. */
+  washed?: boolean;
+  experimentId?: ID;
+  arm?: "A" | "B";
 }
 
 export interface SkinLog {
@@ -157,6 +163,7 @@ export interface Milestone {
   id: ID;
   text: string;
   done: boolean;
+  doneOn?: string;
 }
 
 export interface Goal {

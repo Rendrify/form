@@ -41,7 +41,7 @@ export default function GoalsPage() {
   const visible = goals.filter((g) => filter === "All" || g.area === filter).sort((a, b) => order[a.status] - order[b.status] || a.createdAt - b.createdAt);
   const groups = GOAL_AREAS.map((area) => ({ area, items: visible.filter((g) => g.area === area) })).filter((g) => g.items.length);
 
-  const toggleMilestone = (g: Goal, id: string) => void put<Goal>("goals", { ...g, milestones: g.milestones.map((m) => (m.id === id ? { ...m, done: !m.done } : m)) });
+  const toggleMilestone = (g: Goal, id: string) => void put<Goal>("goals", { ...g, milestones: g.milestones.map((m) => (m.id === id ? { ...m, done: !m.done, doneOn: m.done ? undefined : today } : m)) });
 
   return (
     <>

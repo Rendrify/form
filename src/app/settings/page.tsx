@@ -120,8 +120,8 @@ export default function SettingsPage() {
   };
 
   const deleteHistory = async () => {
-    if (await confirmAction({ title: "Delete logs and history?", body: "Routine completions, hair trials and skin entries are removed. Products, routines, schedules, goals and photos are kept.", confirmLabel: "Delete history", danger: true })) {
-      await clearStores(["completions", "hairLogs", "skinLogs"]);
+    if (await confirmAction({ title: "Delete logs and history?", body: "Routine completions, hair trials, skin entries, experiments, weekly plans and the change log are removed. Products, routines, schedules, goals and photos are kept.", confirmLabel: "Delete history", danger: true })) {
+      await clearStores(["completions", "hairLogs", "skinLogs", "experiments", "plans", "changes"]);
       setRefresh((n) => n + 1);
       toast("History deleted");
     }

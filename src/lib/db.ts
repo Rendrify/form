@@ -12,6 +12,9 @@ export const STORES = [
   "photoData",
   "groomingTasks",
   "goals",
+  "experiments",
+  "plans",
+  "changes",
   "kv",
 ] as const;
 export type StoreName = (typeof STORES)[number];
@@ -35,7 +38,13 @@ async function seedIfNeeded(db: IDBPDatabase) {
 
 function getDB(): Promise<IDBPDatabase> {
   if (!dbPromise) {
-    dbPromise = openDB(DB_NAME, 1, {
+    // Version 2 added experiments, plans and changes. Existing data is untouched.
+    dbPromise = openDB(DB_NAME, 2, {
+      // A newer version of FORM opened elsewhere: release the database so it can upgrade.
+      blocking(_current, _blocked, event) {
+        (event.target as IDBDatabase).close();
+        location.reload();
+      },
       upgrade(db) {
         for (const s of STORES) {
           if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" });

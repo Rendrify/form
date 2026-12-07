@@ -57,6 +57,7 @@ const PATHS: Record<string, React.ReactNode> = {
       <circle cx="19" cy="12" r="1.200" />
     </>
   ),
+  insights: <path d="M4 20V4M4 20h16M7.500 15.500l3.500-4.500 3 2.500L19 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="M5 12.500l4.500 4.500L19 7.500" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,

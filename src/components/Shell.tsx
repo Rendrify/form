@@ -16,11 +16,12 @@ export const NAV = [
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/grooming", label: "Grooming", icon: "grooming" },
   { href: "/goals", label: "Goals", icon: "goals" },
+  { href: "/insights", label: "Intelligence", icon: "insights" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 const TABS = [NAV[0], NAV[1], NAV[2], NAV[4], { href: "/more", label: "More", icon: "more" }];
-const UNDER_MORE = ["/more", "/skin", "/grooming", "/goals", "/settings"];
+const UNDER_MORE = ["/more", "/insights", "/skin", "/grooming", "/goals", "/settings"];
 
 function clean(path: string) {
   return path.length > 1 ? path.replace(/\/$/, "") : path;
