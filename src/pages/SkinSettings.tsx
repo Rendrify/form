@@ -90,6 +90,7 @@ export function SkinSettings() {
 
   const set = (patch: Parameters<typeof saveSelfTan>[1]) => saveSelfTan(cfg, patch);
   const state = tanState(cfg, logs, today);
+  const on = cfg.enabled && !cfg.paused;
   const last = lastApplication(logs);
   const next = nextPlanned(cfg, logs, today);
   const hud = products.filter((p) => p.category === "hud");
@@ -100,86 +101,78 @@ export function SkinSettings() {
 
   return (
     <>
-      <a href={href("/")} className="-ml-1 mb-3 inline-flex h-9 items-center gap-0.5 text-[15px] text-muted">
+      <a href={href("/installningar")} className="-ml-1 mb-3 inline-flex h-9 items-center gap-0.5 text-[15px] text-muted">
         <Icon name="chevronLeft" size={20} />
-        Rutiner
+        Inställningar
       </a>
-      <h1 className="mb-1 text-[32px] font-bold leading-none tracking-[-0.035em]">Hud</h1>
-      <p className="mb-6 text-[14px] text-muted">Self Tan och behandling</p>
+      <h1 className="mb-6 text-[32px] font-bold leading-none tracking-[-0.035em]">Self Tan</h1>
 
-      <Section title="Self Tan">
-        <div className="mb-3 grid grid-cols-3 gap-2">
-          {[
-            { k: "Senast", v: last ? relDay(last.date, today) : "Aldrig", s: last ? `${last.drops} droppar` : "" },
-            { k: "Fas", v: cfg.phase === "build" ? "Uppbyggnad" : "Underhåll", s: cfg.paused ? "Pausad" : "" },
-            { k: "Nästa", v: state.kind === "done" ? "Klart i dag" : next ? relDay(next, today) : "–", s: state.kind === "done" ? fmtTime(state.log.at) : next ? ROUTINE_LABEL[cfg.preferred] : "" },
-          ].map((x) => (
-            <div key={x.k} className="rounded-xl border border-line bg-surface px-3 py-3">
-              <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{x.k}</div>
-              <div className="mt-1 text-[16px] font-semibold">{x.v.charAt(0).toUpperCase() + x.v.slice(1)}</div>
-              <div className="num text-[12px] text-muted">{x.s}</div>
+      <p className="mb-4 text-[15px] text-muted">
+        {state.kind === "done" ? `Klart i dag ${fmtTime(state.log.at)}` : last ? `Senast ${relDay(last.date, today)}` : "Inte använt än"}
+        {state.kind !== "done" && on && next ? ` · nästa ${relDay(next, today)}` : ""}
+      </p>
+
+      {irritated && on && (
+        <div className="mb-3">
+          <Note tone="warn" icon="alert">
+            Du har noterat irritation. Pausa tills huden har lugnat sig.
+            <div className="mt-2">
+              <Button size="sm" onClick={() => set({ paused: true })}>
+                Pausa Self Tan
+              </Button>
             </div>
-          ))}
+          </Note>
         </div>
+      )}
 
-        {irritated && !cfg.paused && (
-          <div className="mb-3">
-            <Note tone="warn" icon="alert">
-              Du har noterat irritation. Pausa Self Tan tills huden har lugnat sig, och använd det inte på irriterad eller skadad hud.
-              <div className="mt-2">
-                <Button size="sm" onClick={() => set({ paused: true })}>
-                  Pausa Self Tan
-                </Button>
-              </div>
-            </Note>
-          </div>
-        )}
-
-        <Group>
-          <Row label="Använd Self Tan">
-            <Toggle label="Använd Self Tan" checked={cfg.enabled} onChange={(enabled) => set({ enabled })} />
-          </Row>
-          <Row label="Pausad" hint="Pausa vid irritation. Inget planeras medan det är pausat.">
-            <Toggle label="Pausad" checked={cfg.paused} onChange={(paused) => set({ paused })} />
-          </Row>
-          <div className="px-4 py-3">
-            <div className="mb-2 text-[15px]">Fas</div>
-            <Segmented
-              value={cfg.phase}
-              onChange={(phase) => set({ phase })}
-              options={[
-                { value: "build", label: "Uppbyggnad" },
-                { value: "maintain", label: "Underhåll" },
-              ]}
-            />
-            <p className="mt-2 text-[13px] leading-snug text-muted">
-              {cfg.phase === "build"
-                ? "Bygg nyansen gradvis. Dagligen går bra om huden tål det och förpackningen tillåter, men bedöm färgen innan du lägger på mer. Mängden ökas aldrig automatiskt."
-                : "Håll nyansen med appliceringar på de dagar du väljer nedan."}
-            </p>
-          </div>
-          {cfg.phase === "maintain" && (
+      <Group className="mb-3">
+        <Row label="Använd Self Tan">
+          <Toggle label="Använd Self Tan" checked={on} onChange={(v) => set(v ? { enabled: true, paused: false } : { paused: true })} />
+        </Row>
+        {on && (
+          <>
             <div className="px-4 py-3">
-              <div className="mb-2 text-[15px]">Underhållsdagar</div>
-              <Weekdays value={cfg.days} onChange={(days) => set({ days })} />
+              <Segmented
+                value={cfg.phase}
+                onChange={(phase) => set({ phase })}
+                options={[
+                  { value: "build", label: "Bygg upp färg" },
+                  { value: "maintain", label: "Håll färgen" },
+                ]}
+              />
+              {cfg.phase === "maintain" ? (
+                <div className="mt-3">
+                  <Weekdays value={cfg.days} onChange={(days) => set({ days })} />
+                </div>
+              ) : (
+                <p className="mt-2 text-[13px] leading-snug text-muted">Varje dag, men bedöm färgen innan du lägger på mer.</p>
+              )}
             </div>
-          )}
-          <Row label="Mängd">
-            <Stepper value={cfg.drops} unit="droppar" onChange={(drops) => set({ drops })} />
-          </Row>
-          <div className="px-4 py-3">
-            <div className="mb-2 text-[15px]">Helst i</div>
-            <Segmented
-              value={cfg.preferred}
-              onChange={(preferred) => set({ preferred })}
-              options={[
-                { value: "morgon", label: "Morgon" },
-                { value: "fixa", label: "Fixa mig" },
-              ]}
-            />
-            <p className="mt-2 text-[13px] text-muted">Finns också i den andra rutinen om det inte är gjort, men aldrig två gånger samma dag.</p>
-          </div>
-          <div className="px-4 py-3">
+            <Row label="Mängd">
+              <Stepper value={cfg.drops} unit="droppar" onChange={(drops) => set({ drops })} />
+            </Row>
+          </>
+        )}
+      </Group>
+
+      {on && (
+        <details className="mb-3 rounded-xl border border-line bg-surface">
+          <summary className="flex h-[52px] cursor-pointer list-none items-center justify-between px-4 text-[15px] text-muted [&::-webkit-details-marker]:hidden">
+            Fler val
+            <Icon name="chevronDown" size={18} className="text-faint" />
+          </summary>
+          <div className="border-t border-line px-4 pt-4 pb-1">
+            <div className="mb-4">
+              <span className="mb-1.5 block text-[13px] font-medium text-muted">Helst i</span>
+              <Segmented
+                value={cfg.preferred}
+                onChange={(preferred) => set({ preferred })}
+                options={[
+                  { value: "morgon", label: "Morgon" },
+                  { value: "fixa", label: "Fixa mig" },
+                ]}
+              />
+            </div>
             <Field label="Produkt">
               <Select value={cfg.productId ?? ""} onChange={(e) => set({ productId: e.target.value || undefined })}>
                 <option value="">Välj produkt</option>
@@ -200,56 +193,48 @@ export function SkinSettings() {
                 ))}
               </Select>
             </Field>
+            <label className="flex min-h-[48px] items-center justify-between">
+              <span className="text-[15px]">Testat på en liten yta</span>
+              <Toggle label="Testat på en liten yta" checked={cfg.patchTestDone} onChange={(patchTestDone) => set({ patchTestDone })} />
+            </label>
           </div>
-          <Row label="Testat på en liten yta">
-            <Toggle label="Testat på en liten yta" checked={cfg.patchTestDone} onChange={(patchTestDone) => set({ patchTestDone })} />
-          </Row>
-        </Group>
+        </details>
+      )}
 
-        <div className="mt-3 space-y-2">
-          <Note>Blanda dropparna med lotion, aldrig direkt på huden. Undvik ögonbryn, hårfäste, läppar och området runt ögonen. Tvätta händerna efteråt.</Note>
-          <Note>Blanda aldrig dropparna med bensoylperoxid eller andra starka aktiva ingredienser, och lägg dem inte i samma applicering. Använd inte på skadad eller irriterad hud.</Note>
-          <Note>Self Tan ger inget solskydd. FORM uppmuntrar inte till solning. Följ förpackningen om den säger något annat än FORM.</Note>
-        </div>
-      </Section>
+      <div className="mb-8">
+        <Note>Blanda dropparna i lotion, aldrig direkt på huden och aldrig med bensoylperoxid. Inte på irriterad hud. Self Tan ger inget solskydd.</Note>
+      </div>
 
       {sorted.length > 0 && (
-        <Section title="Appliceringar">
+        <Section title="Senaste gångerna">
           <Group>
-            {sorted.slice(0, 30).map((l) => (
-              <button key={l.id} type="button" onClick={() => setEditing(l)} className="flex min-h-[54px] w-full items-center gap-3 px-4 text-left active:bg-raised">
+            {sorted.slice(0, 7).map((l) => (
+              <button key={l.id} type="button" onClick={() => setEditing(l)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left active:bg-raised">
                 <span className="num w-20 text-[14px] text-muted">{fmt(l.date)}</span>
                 <span className="flex-1 text-[15px]">{l.drops} droppar</span>
-                {l.shade !== undefined && <Badge>{["", "För ljus", "Lite ljus", "Lagom", "Lite mörk", "För mörk"][l.shade]}</Badge>}
-                {(l.irritation ?? 0) >= 2 && <Badge tone="warn">Irritation</Badge>}
-                <Icon name="chevronRight" size={16} className="text-faint" />
+                {(l.irritation ?? 0) >= 2 ? <Badge tone="warn">Irritation</Badge> : l.shade !== undefined ? <span className="text-[13px] text-muted">{["", "För ljus", "Lite ljus", "Lagom", "Lite mörk", "För mörk"][l.shade]}</span> : null}
               </button>
             ))}
           </Group>
         </Section>
       )}
 
-      <Section title="Behandling">
-        {meds.length === 0 ? (
-          <p className="text-[14px] text-muted">Inga läkemedel i produktlistan. Markera en produkt som läkemedel för att kunna följa en behandling.</p>
-        ) : (
-          <>
-            <Group>
-              {meds.map((m) => (
-                <Row key={m.id} label={m.name} hint={m.ownership !== "owned" ? "Markera produkten som ägd först." : "Slå på bara om du använder den mot akne, enligt bipacksedeln eller vårdens instruktioner."}>
-                  <Toggle label={`Behandling med ${m.name}`} checked={!!m.inTreatment} onChange={(inTreatment) => put<Product>("products", { ...m, inTreatment })} />
-                </Row>
-              ))}
-            </Group>
-            <div className="mt-3 space-y-2">
-              <Note tone="warn" icon="alert">
-                FORM ändrar aldrig hur ofta du behandlar. Vid tydlig irritation, kontakta apotek eller vården. Vid kraftig reaktion som svullnad eller blåsor: sluta använda produkten och sök vård.
-              </Note>
-              <Note>När en behandling är aktiv föreslår kvällsrutinen en mild rengöring utan exfolierande syror i stället för produkter som kan irritera.</Note>
-            </div>
-          </>
-        )}
-      </Section>
+      {meds.length > 0 && (
+        <Section title="Behandling">
+          <Group>
+            {meds.map((m) => (
+              <Row key={m.id} label={m.name} hint={m.ownership !== "owned" ? "Markera produkten som ägd först." : undefined}>
+                <Toggle label={`Behandling med ${m.name}`} checked={!!m.inTreatment} onChange={(inTreatment) => put<Product>("products", { ...m, inTreatment })} />
+              </Row>
+            ))}
+          </Group>
+          <div className="mt-3">
+            <Note tone="warn" icon="alert">
+              Slå bara på om du behandlar enligt bipacksedeln eller vården. FORM ändrar aldrig hur ofta du behandlar. Sluta och sök vård vid kraftig reaktion.
+            </Note>
+          </div>
+        </Section>
+      )}
 
       {editing && <TanLogSheet key={editing.id} log={editing} onClose={() => setEditing(null)} />}
     </>

@@ -96,6 +96,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const updated = useServiceWorker();
   useAutoLock(!!pin && unlocked, settings.lockAfter);
 
+  // Ask the browser to keep the data when the device runs low on space.
+  useEffect(() => {
+    navigator.storage?.persist?.().catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (kv) applyTheme(settings.theme);
   }, [kv, settings.theme]);

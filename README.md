@@ -10,7 +10,7 @@ https://rendrify.github.io/form/
 
 - Three routines, **Morgon**, **Kväll** and **Fixa mig**, each split into **Hud**,
   **Hår** and **Annat**. Every step has its product, amount, instructions,
-  warnings and schedule, and can be done, skipped or marked not needed today.
+  warnings and schedule, and can be done or skipped.
 - One shared completion system: what you did in Morgon is recognised in Fixa mig.
 - Guided mode: one step at a time with amount, instructions and a timer.
 - Self Tan with a building and a maintenance phase, never twice a day.

@@ -47,7 +47,7 @@ test("each routine has Hud, Hår and Annat", async ({ page }) => {
   await skipPin(page);
   for (const r of ["morgon", "kvall", "fixa"]) {
     await page.goto(`./#/rutin/${r}`);
-    for (const c of ["Hud", "Hår", "Annat"]) await expect(page.getByRole("button", { name: new RegExp(`^${c}( |$)`) })).toBeVisible();
+    for (const c of ["Hud", "Hår", "Annat"]) await expect(page.getByRole("heading", { name: c, exact: true })).toBeVisible();
   }
 });
 
@@ -117,6 +117,20 @@ test("Self Tan applied once is shown as done everywhere", async ({ page }) => {
   await expect(page.getByText("Klart i dag")).toBeVisible();
 });
 
+test("a step can be skipped without lowering the score, and a new step added", async ({ page }) => {
+  await skipPin(page);
+  await page.goto("./#/rutin/morgon");
+  await page.getByRole("button", { name: /^Borsta tänderna/ }).click();
+  await page.getByRole("button", { name: "Hoppa över" }).click();
+  await expect(page.getByRole("button", { name: /^Borsta tänderna/ })).toContainText("Hoppade över");
+
+  await page.getByRole("button", { name: "Lägg till steg" }).click();
+  await page.getByLabel("Namn").fill("Mitt egna steg");
+  await page.getByRole("tab", { name: "Annat" }).click();
+  await page.getByRole("button", { name: "Spara" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Mitt egna steg/ })).toBeVisible();
+});
+
 test("guided mode walks one step at a time and can return to the list", async ({ page }) => {
   await skipPin(page);
   await page.goto("./#/rutin/fixa");
@@ -133,18 +147,17 @@ test("guided mode walks one step at a time and can return to the list", async ({
 test("photos are stored on the device", async ({ page }) => {
   await skipPin(page);
   await page.goto("./#/utveckling/foton");
-  await page.getByRole("button", { name: "Lägg till foto" }).click();
-  await page.getByLabel("Välj foto").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: PNG });
+  await page.getByLabel("Lägg till foto").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByText("Fotot är sparat på enheten")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Hår, / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Foto / })).toBeVisible();
 });
 
 test("backup, delete everything, and restore (with passphrase)", async ({ page }) => {
   await skipPin(page);
   await importFixture(page);
 
-  await page.getByRole("button", { name: "Exportera", exact: true }).nth(1).click();
+  await page.getByRole("button", { name: "Exportera", exact: true }).click();
   await page.getByRole("switch", { name: "Lås med lösenfras" }).click();
   await page.getByRole("textbox", { name: /^Lösenfras/ }).fill("testlösenfras");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Exportera" }).click()]);
@@ -194,7 +207,7 @@ test("deep links under /form/ load with every asset", async ({ page }) => {
 test("no page scrolls sideways on a phone", async ({ page }) => {
   await skipPin(page);
   await importFixture(page);
-  for (const hash of ["", "#/rutin/morgon", "#/rutin/kvall", "#/rutin/fixa", "#/produkter", "#/utveckling/har", "#/utveckling/hud", "#/utveckling/foton", "#/utveckling/insikter", "#/installningar", "#/hud", "#/rutin/fixa/guide"]) {
+  for (const hash of ["", "#/rutin/morgon", "#/rutin/kvall", "#/rutin/fixa", "#/produkter", "#/utveckling/har", "#/utveckling/hud", "#/utveckling/foton", "#/installningar", "#/hud", "#/rutin/fixa/guide"]) {
     await page.goto(`./${hash}`);
     await page.waitForTimeout(150);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

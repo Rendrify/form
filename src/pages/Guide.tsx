@@ -6,7 +6,7 @@ import { setStatus } from "@/lib/actions";
 import { useDay } from "@/lib/hooks";
 import { href, navigate } from "@/lib/router";
 import { guidedSteps, progressOf, allViews, viewRoutine } from "@/lib/schedule";
-import { CATEGORY_LABEL, ROUTINE_LABEL, type RoutineKey } from "@/lib/types";
+import { ROUTINE_LABEL, type RoutineKey } from "@/lib/types";
 
 function Timer({ minutes }: { minutes: number }) {
   const [end, setEnd] = useState<number | null>(null);
@@ -87,13 +87,14 @@ export function Guide({ routine }: { routine: RoutineKey }) {
       {step ? (
         <>
           <div key={step.task.id} className="animate-rise mx-auto w-full max-w-xl flex-1 px-5 pt-7">
-            <div className="mb-1 text-[13px] text-muted">{CATEGORY_LABEL[step.task.category]}</div>
             <h1 className="mb-6 text-[30px] font-bold leading-[1.1] tracking-[-0.03em]">{step.title}</h1>
             {step.tan?.kind === "due" && step.tan.assessFirst && <AssessLast />}
             <TaskDetails view={step} day={day} compact />
-            <div className="mt-6">
-              <Timer key={step.task.id} minutes={Math.max(1, step.task.minutes)} />
-            </div>
+            {step.task.minutes >= 2 && (
+              <div className="mt-6">
+                <Timer key={step.task.id} minutes={step.task.minutes} />
+              </div>
+            )}
           </div>
           <footer className="sticky bottom-0 mx-auto mt-6 w-full max-w-xl space-y-2 border-t border-line bg-bg px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
             {step.status === "open" ? (

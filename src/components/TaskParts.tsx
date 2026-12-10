@@ -10,17 +10,7 @@ import { CATEGORY_LABEL, OWNERSHIP_LABEL, ROUTINE_LABEL, type Category, type Pro
 import { ProductThumb } from "./Art";
 import { Icon } from "./Icon";
 import { Badge, Button, Field, Note, Scale, Segmented, Select, Sheet, TextArea, TextInput, Toggle, Weekdays, confirmAction, toast } from "./ui";
-
-export const STATUS_LABEL = { skipped: "Hoppade över", notNeeded: "Behövs inte i dag" } as const;
-
-export function scheduleLabel(s: Schedule): string {
-  if (s.kind === "daily") return "Varje dag";
-  if (s.kind === "asNeeded") return "Vid behov";
-  const names = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"];
-  if (s.days.length === 7) return "Varje dag";
-  if (!s.days.length) return "Ingen dag vald";
-  return s.days.map((d) => names[d]).join(", ");
-}
+import { CATEGORIES } from "@/lib/types";
 
 /** Where a shared completion came from, e.g. "Klart i Morgon 09:12". */
 export function viaLabel(v: TaskView): string | null {
@@ -76,13 +66,12 @@ export function TaskDetails({ view, day, compact }: { view: TaskView; day: Day; 
           <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">
             {view.task.special === "selftan" ? `${day.selftan.drops} droppar` : view.quantity}
           </div>
-          {view.task.special === "selftan" && <div className="text-[13px] text-muted">En startpunkt du kan ändra, inte ett krav.</div>}
         </div>
       )}
 
       <div className="space-y-3">
         {view.unavailable && <Note tone="warn" icon="alert">{view.unavailable} Steget räknas inte mot dig.</Note>}
-        {view.note && <Note>{view.note}. Hoppa över det här steget så återfuktar du inte två gånger.</Note>}
+        {view.note && <Note>{view.note}. Hoppa över det här steget.</Note>}
         {view.earlier && (
           <Note icon="clock">
             Gjort tidigare i dag i {ROUTINE_LABEL[view.earlier.routine]} {fmtTime(view.earlier.at)}. Gör om det om det behövs.
@@ -108,34 +97,27 @@ export function TaskDetails({ view, day, compact }: { view: TaskView; day: Day; 
               Första gången: testa på en liten yta, till exempel vid käklinjen, och vänta ett dygn innan du använder det i hela ansiktet. Följ förpackningen om den säger något annat.
             </Note>
           )}
-          <Note>Self Tan ger inget solskydd.</Note>
           <a href={href("/hud")} className="flex h-11 items-center gap-1 text-[14px] font-medium text-accent">
             Self Tan-inställningar <Icon name="chevronRight" size={16} />
           </a>
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
-        <span className="num">Ca {view.task.minutes} min</span>
-        <span>{scheduleLabel(view.task.schedule)}</span>
-        {view.optional && <span>Valfritt</span>}
-      </div>
     </div>
   );
 }
 
 export function TaskSheet({ view, routine, day, onClose }: { view: TaskView; routine: RoutineKey; day: Day; onClose: () => void }) {
-  const [editing, setEditing] = useState<"schedule" | "task" | null>(null);
+  const [editing, setEditing] = useState(false);
   const settled = view.status !== "open";
   const assessFirst = view.tan?.kind === "due" && view.tan.assessFirst;
 
-  const act = async (status: "done" | "skipped" | "notNeeded") => {
+  const act = async (status: "done" | "skipped") => {
     await setStatus(view, routine, day, status);
     onClose();
   };
 
-  if (editing === "schedule") return <ScheduleSheet task={view.task} onClose={onClose} />;
-  if (editing === "task") return <TaskEditSheet task={view.task} onClose={onClose} />;
+  if (editing) return <TaskEditSheet task={view.task} onClose={onClose} />;
 
   return (
     <Sheet
@@ -152,95 +134,27 @@ export function TaskSheet({ view, routine, day, onClose }: { view: TaskView; rou
             }}
           >
             <Icon name="undo" size={17} />
-            {view.status === "done" ? "Ångra klar" : "Ångra"}
+            Ångra
           </Button>
         ) : (
-          <div className="flex w-full flex-col gap-2">
+          <>
+            <Button block onClick={() => act("skipped")}>
+              Hoppa över
+            </Button>
             <Button variant="primary" block disabled={assessFirst} onClick={() => act("done")}>
               <Icon name="check" size={17} />
               Klar
             </Button>
-            <div className="flex gap-2">
-              <Button block onClick={() => act("skipped")}>
-                Hoppa över
-              </Button>
-              <Button block onClick={() => act("notNeeded")}>
-                Behövs inte i dag
-              </Button>
-            </div>
-          </div>
+          </>
         )
       }
     >
       {assessFirst && <AssessLast />}
-      {settled && view.status !== "done" && (
-        <div className="mb-4">
-          <Badge>{STATUS_LABEL[view.status as "skipped" | "notNeeded"]}</Badge>
-        </div>
-      )}
       <TaskDetails view={view} day={day} />
-      <div className="mt-6 flex gap-2 border-t border-line pt-4">
-        <Button size="sm" variant="ghost" onClick={() => setEditing("schedule")}>
-          <Icon name="calendar" size={15} />
-          Redigera schema
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setEditing("task")}>
-          <Icon name="edit" size={15} />
-          Redigera steg
-        </Button>
-      </div>
-    </Sheet>
-  );
-}
-
-export function ScheduleSheet({ task, onClose }: { task: Task; onClose: () => void }) {
-  const [draft, setDraft] = useState<Task>(task);
-  const kind = draft.schedule.kind;
-  const days = draft.schedule.kind === "days" ? draft.schedule.days : [];
-  const save = async () => {
-    await put<Task>("tasks", draft);
-    toast("Schemat är sparat");
-    onClose();
-  };
-  return (
-    <Sheet open onClose={onClose} title={`Schema: ${task.title}`} footer={<Button variant="primary" block onClick={save}>Spara</Button>}>
-      {task.special === "selftan" ? (
-        <Note>
-          Self Tan styrs av sin egen plan.{" "}
-          <a className="font-medium text-accent" href={href("/hud")}>
-            Öppna Self Tan-inställningar
-          </a>
-        </Note>
-      ) : (
-        <>
-          <Segmented
-            value={kind}
-            onChange={(k) => setDraft({ ...draft, schedule: k === "days" ? { kind: "days", days: days.length ? days : [0, 2, 4] } : { kind: k } })}
-            options={[
-              { value: "daily", label: "Varje dag" },
-              { value: "days", label: "Vissa dagar" },
-              { value: "asNeeded", label: "Vid behov" },
-            ]}
-            className="mb-4"
-          />
-          {kind === "days" && (
-            <div className="mb-5">
-              <Weekdays value={days} onChange={(d) => setDraft({ ...draft, schedule: { kind: "days", days: d } })} />
-            </div>
-          )}
-        </>
-      )}
-      <div className="divide-y divide-line rounded-xl border border-line">
-        <label className="flex min-h-[52px] items-center justify-between gap-3 px-4">
-          <span className="text-[15px]">Valfritt</span>
-          <Toggle label="Valfritt" checked={draft.optional} onChange={(optional) => setDraft({ ...draft, optional })} />
-        </label>
-        <label className="flex min-h-[52px] items-center justify-between gap-3 px-4">
-          <span className="text-[15px]">Visa i rutinen</span>
-          <Toggle label="Visa i rutinen" checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} />
-        </label>
-      </div>
-      <p className="mt-3 text-[13px] text-muted">Valfria steg och steg som hoppas över räknas inte mot dig.</p>
+      <button type="button" onClick={() => setEditing(true)} className="mt-6 flex h-11 items-center gap-1.5 text-[14px] font-medium text-muted">
+        <Icon name="edit" size={15} />
+        Redigera steg
+      </button>
     </Sheet>
   );
 }
@@ -249,6 +163,7 @@ export function TaskEditSheet({ task, onClose, isNew }: { task: Task; onClose: (
   const products = useCollection<Product>("products") ?? [];
   const [d, setD] = useState<Task>(task);
   const set = (patch: Partial<Task>) => setD({ ...d, ...patch });
+  const days = d.schedule.kind === "days" ? d.schedule.days : [];
   const options = [...products].sort((a, b) => (a.category === d.category ? 0 : 1) - (b.category === d.category ? 0 : 1) || a.name.localeCompare(b.name, "sv"));
 
   const save = async () => {
@@ -286,6 +201,11 @@ export function TaskEditSheet({ task, onClose, isNew }: { task: Task; onClose: (
       <Field label="Namn">
         <TextInput value={d.title} onChange={(e) => set({ title: e.target.value })} />
       </Field>
+      {isNew && (
+        <div className="mb-4">
+          <Segmented value={d.category} onChange={(category) => set({ category })} options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))} />
+        </div>
+      )}
       {task.special !== "selftan" && (
         <Field label="Produkt">
           <Select value={d.productId ?? ""} onChange={(e) => set({ productId: e.target.value || undefined })}>
@@ -299,20 +219,35 @@ export function TaskEditSheet({ task, onClose, isNew }: { task: Task; onClose: (
           </Select>
         </Field>
       )}
-      <div className="grid grid-cols-[1fr_96px] gap-2">
-        <Field label="Mängd">
-          <TextInput value={d.quantity} onChange={(e) => set({ quantity: e.target.value })} placeholder="T.ex. en ärta" />
-        </Field>
-        <Field label="Minuter">
-          <TextInput inputMode="numeric" value={String(d.minutes)} onChange={(e) => set({ minutes: Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0) })} />
-        </Field>
-      </div>
-      <Field label="Instruktioner" hint="En rad per moment.">
-        <TextArea rows={5} value={d.instructions} onChange={(e) => set({ instructions: e.target.value })} />
+      <Field label="Mängd">
+        <TextInput value={d.quantity} onChange={(e) => set({ quantity: e.target.value })} placeholder="T.ex. en ärta" />
       </Field>
-      <Field label="Varningar">
-        <TextArea rows={2} value={d.warnings} onChange={(e) => set({ warnings: e.target.value })} />
+      <Field label="Så gör du">
+        <TextArea rows={4} value={d.instructions} onChange={(e) => set({ instructions: e.target.value })} />
       </Field>
+      {task.special !== "selftan" && (
+        <div className="mb-4">
+          <span className="mb-1.5 block text-[13px] font-medium text-muted">När</span>
+          <Segmented
+            value={d.schedule.kind}
+            onChange={(k) => set({ schedule: k === "days" ? { kind: "days", days: days.length ? days : [0, 2, 4] } : { kind: k } })}
+            options={[
+              { value: "daily", label: "Varje dag" },
+              { value: "days", label: "Vissa dagar" },
+              { value: "asNeeded", label: "Vid behov" },
+            ]}
+          />
+          {d.schedule.kind === "days" && (
+            <div className="mt-3">
+              <Weekdays value={days} onChange={(v) => set({ schedule: { kind: "days", days: v } })} />
+            </div>
+          )}
+        </div>
+      )}
+      <label className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-line px-4">
+        <span className="text-[15px]">Valfritt</span>
+        <Toggle label="Valfritt" checked={d.optional} onChange={(optional) => set({ optional })} />
+      </label>
     </Sheet>
   );
 }

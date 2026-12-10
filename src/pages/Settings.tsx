@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PinSetup } from "@/components/PinSetup";
 import { Button, Field, Group, Loading, Note, Section, Segmented, Select, Sheet, TextInput, Toggle, confirmAction, toast } from "@/components/ui";
 import { decryptBackup, encryptBackup, isEncrypted, makeBackup, readBackup, restorePlan, type EncryptedBackup } from "@/lib/backup";
 import { routinesCalendar } from "@/lib/calendar";
 import { ALL_STORES, DB_VERSION, deleteEverything, dumpStores, getAll, getOne, replaceStores } from "@/lib/db";
-import { formatBytes, saveFile } from "@/lib/files";
-import { saveSettings, useCollection, usePresets, useSelfTan, useSettings, useToday } from "@/lib/hooks";
+import { saveFile } from "@/lib/files";
+import { saveSettings, useCollection, useSelfTan, useSettings, useToday } from "@/lib/hooks";
 import { isInventory, mergeInventory, validateInventory, type Inventory } from "@/lib/inventory";
-import { clearPin, lock, type PinRecord } from "@/lib/lock";
+import { clearPin, type PinRecord } from "@/lib/lock";
 import { href } from "@/lib/router";
 import type { Product } from "@/lib/types";
 
@@ -46,25 +46,16 @@ function FileButton({ label, onFile, accept = "application/json,.json" }: { labe
 
 export function Settings() {
   const settings = useSettings();
-  const presets = usePresets();
   const selftan = useSelfTan();
   const today = useToday();
   const kv = useCollection<{ id: string }>("kv");
   const pin = kv?.find((k) => k.id === "pin") as PinRecord | undefined;
   const [pinSheet, setPinSheet] = useState(false);
-  const [usage, setUsage] = useState<{ used: number; persisted: boolean } | null>(null);
+  const [reminders, setReminders] = useState(false);
   const [exportSheet, setExportSheet] = useState(false);
   const [locked, setLocked] = useState<EncryptedBackup | null>(null);
   const [inventory, setInventory] = useState<{ inv: Inventory; matched: number } | null>(null);
   const [erase, setErase] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const est = await navigator.storage?.estimate?.();
-      const persisted = (await navigator.storage?.persisted?.()) ?? false;
-      setUsage({ used: est?.usage ?? 0, persisted });
-    })();
-  }, []);
 
   if (!kv) return <Loading />;
 
@@ -88,7 +79,7 @@ export function Settings() {
       const data = await readJsonFile(input);
       if (!data) return;
       if (isEncrypted(data)) return setLocked(data);
-      if (isInventory(data)) return toast("Det här är en produktfil. Importera den under Mina produkter och rutiner.");
+      if (isInventory(data)) return toast("Det här är en produktfil. Välj den under Importera mina produkter.");
       await restore(data);
     } catch (e) {
       toast((e as Error).message);
@@ -130,61 +121,31 @@ export function Settings() {
       </a>
       <h1 className="mb-6 text-[32px] font-bold leading-none tracking-[-0.035em]">Inställningar</h1>
 
-      <Section title="Rutiner">
-        <Group>
-          <Row label="Morgon">
-            <input type="time" aria-label="Tid för morgon" value={settings.times.morgon} onChange={(e) => saveSettings(settings, { times: { ...settings.times, morgon: e.target.value || "09:00" } })} className="num h-10 rounded-md border border-line bg-bg px-2 text-[16px]" />
-          </Row>
-          <Row label="Kväll">
-            <input type="time" aria-label="Tid för kväll" value={settings.times.kvall} onChange={(e) => saveSettings(settings, { times: { ...settings.times, kvall: e.target.value || "00:30" } })} className="num h-10 rounded-md border border-line bg-bg px-2 text-[16px]" />
-          </Row>
-          <Row label="Dygnet slutar" hint="Det du gör före den här tiden räknas till dagen innan, så kvällsrutinen efter midnatt hamnar rätt. Tiderna är svensk tid.">
-            <Select aria-label="Dygnet slutar" value={settings.dayStartHour} onChange={(e) => saveSettings(settings, { dayStartHour: Number(e.target.value) })} className="!w-24">
-              {[0, 1, 2, 3, 4, 5, 6].map((h) => (
-                <option key={h} value={h}>
-                  {String(h).padStart(2, "0")}:00
-                </option>
-              ))}
-            </Select>
-          </Row>
-          {presets.length > 0 && (
-            <Row label="Standard i Fixa mig">
-              <Select aria-label="Standardvariant" value={settings.defaultPreset} onChange={(e) => saveSettings(settings, { defaultPreset: e.target.value })} className="!w-44">
-                {presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.id} · {p.name}
-                  </option>
-                ))}
-              </Select>
-            </Row>
-          )}
-          <Row label="Påminnelser i kalendern" hint="FORM har ingen server och kan inte skicka notiser. Lägg in rutinerna i kalendern för påminnelser som kommer även när appen är stängd.">
-            <Button size="sm" onClick={() => saveFile("form-rutiner.ics", routinesCalendar(settings, today), "text/calendar")}>
-              Exportera
-            </Button>
-          </Row>
-          <a href={href("/hud")} className="flex min-h-[52px] items-center justify-between px-4 text-[15px] active:bg-raised">
-            Self Tan och behandling
-            <Icon name="chevronRight" size={16} className="text-faint" />
-          </a>
-        </Group>
-      </Section>
+      <Group className="mb-6">
+        <a href={href("/hud")} className="flex min-h-[52px] items-center justify-between px-4 text-[15px] active:bg-raised">
+          Self Tan och behandling
+          <Icon name="chevronRight" size={16} className="text-faint" />
+        </a>
+        <button type="button" onClick={() => setReminders(true)} className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-[15px] active:bg-raised">
+          Påminnelser
+          <Icon name="chevronRight" size={16} className="text-faint" />
+        </button>
+        <div className="px-4 py-3">
+          <Segmented
+            value={settings.theme}
+            onChange={(theme) => saveSettings(settings, { theme })}
+            options={[
+              { value: "dark", label: "Mörkt" },
+              { value: "light", label: "Ljust" },
+              { value: "system", label: "System" },
+            ]}
+          />
+        </div>
+      </Group>
 
-      <Section title="Utseende">
-        <Segmented
-          value={settings.theme}
-          onChange={(theme) => saveSettings(settings, { theme })}
-          options={[
-            { value: "dark", label: "Mörkt" },
-            { value: "light", label: "Ljust" },
-            { value: "system", label: "System" },
-          ]}
-        />
-      </Section>
-
-      <Section title="PIN-lås">
+      <Section title="PIN-kod">
         <Group>
-          <Row label="PIN-kod">
+          <Row label={pin ? "PIN-kod är på" : "Lås appen med PIN-kod"}>
             <Button size="sm" onClick={() => setPinSheet(true)}>
               {pin ? "Byt" : "Välj PIN"}
             </Button>
@@ -200,13 +161,7 @@ export function Settings() {
                   <option value={30}>30 minuter</option>
                 </Select>
               </Row>
-              <Row label="Lås nu">
-                <Button size="sm" onClick={lock}>
-                  <Icon name="lock" size={15} />
-                  Lås
-                </Button>
-              </Row>
-              <Row label="Ta bort PIN">
+              <Row label="Ta bort PIN-koden">
                 <Button
                   size="sm"
                   variant="danger"
@@ -220,68 +175,51 @@ export function Settings() {
             </>
           )}
         </Group>
-        <p className="mt-2 text-[13px] leading-snug text-muted">
-          PIN-koden är ett enkelt lås mot den som tar upp din olåsta telefon, inte stark säkerhet. Den krypterar inte datan. Glömmer du den finns bara en väg in: radera allt på enheten och återställ en säkerhetskopia.
-        </p>
-      </Section>
-
-      <Section title="Mina produkter och rutiner">
-        <Group>
-          <Row label="Importera privat fil" hint="Din personliga produkt- och rutinfil. Den ligger utanför det publika kodförrådet och läses bara här på enheten. Historik, foton och loggar behålls.">
-            <FileButton label="Välj fil" onFile={onInventoryFile} />
-          </Row>
-        </Group>
-      </Section>
-
-      <Section title="Säkerhetskopia">
-        <Group>
-          <Row label="Exportera" hint="En fil med allt. Kan låsas med en lösenfras.">
-            <Button size="sm" onClick={() => setExportSheet(true)}>
-              Exportera
-            </Button>
-          </Row>
-          <Row label="Återställ" hint="Ersätter datan på enheten med en säkerhetskopia.">
-            <FileButton label="Välj fil" onFile={onBackupFile} />
-          </Row>
-        </Group>
+        <p className="mt-2 text-[13px] leading-snug text-muted">Ett enkelt lås, ingen kryptering. Glömmer du koden måste du radera allt och återställa en säkerhetskopia.</p>
       </Section>
 
       <Section title="Din data">
         <Group>
-          <Row label="Sparat på enheten">
-            <span className="num text-[14px] text-muted">{usage ? formatBytes(usage.used) : "–"}</span>
+          <Row label="Importera mina produkter">
+            <FileButton label="Välj fil" onFile={onInventoryFile} />
           </Row>
-          <Row label="Skydda mot rensning" hint={usage?.persisted ? "Aktiverat." : "Utan skyddet kan webbläsaren rensa datan när enheten får ont om plats."}>
-            {!usage?.persisted && (
-              <Button
-                size="sm"
-                onClick={async () => {
-                  const ok = (await navigator.storage?.persist?.()) ?? false;
-                  setUsage((u) => (u ? { ...u, persisted: ok } : u));
-                  toast(ok ? "Skyddet är aktiverat" : "Webbläsaren tillät det inte. Lägg FORM på hemskärmen och försök igen.");
-                }}
-              >
-                Aktivera
-              </Button>
-            )}
+          <Row label="Säkerhetskopiera">
+            <Button size="sm" onClick={() => setExportSheet(true)}>
+              Exportera
+            </Button>
+          </Row>
+          <Row label="Återställ säkerhetskopia">
+            <FileButton label="Välj fil" onFile={onBackupFile} />
           </Row>
         </Group>
-        <div className="mt-3 space-y-2">
-          <Note tone="warn" icon="alert">
-            Allt ligger bara i webbläsarens lagring på den här enheten. Webbläsaren eller systemet kan radera den, till exempel om du rensar webbplatsdata. Inget synkas mellan enheter. Exportera en säkerhetskopia regelbundet.
-          </Note>
-        </div>
+        <p className="mt-2 text-[13px] leading-snug text-muted">Allt sparas bara på den här enheten och lämnar den aldrig. Säkerhetskopiera då och då.</p>
         <Button variant="danger" block className="mt-4" onClick={() => setErase(true)}>
           Radera all data
         </Button>
       </Section>
 
-      <p className="mb-4 text-center text-[12px] leading-relaxed text-faint">
-        FORM har inget konto, ingen server och ingen spårning. Dina uppgifter och foton lämnar aldrig enheten om du inte själv exporterar dem. FORM är en personlig loggbok, inte medicinsk rådgivning.
-        <br />
-        Databas v{DB_VERSION}
-      </p>
-
+      {reminders && (
+        <Sheet
+          open
+          onClose={() => setReminders(false)}
+          title="Påminnelser"
+          footer={
+            <Button variant="primary" block onClick={() => saveFile("form-rutiner.ics", routinesCalendar(settings, today), "text/calendar")}>
+              Lägg till i kalendern
+            </Button>
+          }
+        >
+          <p className="mb-4 text-[14px] leading-relaxed text-muted">FORM kan inte skicka notiser. Lägg in rutinerna i telefonens kalender så påminner den dig.</p>
+          <Group>
+            <Row label="Morgon">
+              <input type="time" aria-label="Tid för morgon" value={settings.times.morgon} onChange={(e) => saveSettings(settings, { times: { ...settings.times, morgon: e.target.value || "09:00" } })} className="num h-10 rounded-md border border-line bg-bg px-2 text-[16px]" />
+            </Row>
+            <Row label="Kväll">
+              <input type="time" aria-label="Tid för kväll" value={settings.times.kvall} onChange={(e) => saveSettings(settings, { times: { ...settings.times, kvall: e.target.value || "00:30" } })} className="num h-10 rounded-md border border-line bg-bg px-2 text-[16px]" />
+            </Row>
+          </Group>
+        </Sheet>
+      )}
       {pinSheet && (
         <Sheet open onClose={() => setPinSheet(false)} title={pin ? "Byt PIN-kod" : "Välj PIN-kod"}>
           <div className="py-4">
@@ -313,7 +251,7 @@ export function Settings() {
             <li>{inventory.inv.tasks.length} steg i Morgon, Kväll och Fixa mig</li>
             {inventory.inv.presets && <li>{inventory.inv.presets.length} hårvarianter</li>}
           </ul>
-          <Note>Stegen i rutinerna ersätts av filens. Produkter som redan finns behåller sina bilder och sin historik. Loggar, foton och tidigare historik ändras inte.</Note>
+          <p className="text-[14px] leading-relaxed text-muted">Stegen i rutinerna ersätts av filens. Bilder, historik, loggar och foton behålls.</p>
         </Sheet>
       )}
       {erase && <EraseSheet onClose={() => setErase(false)} />}
@@ -357,10 +295,9 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
           <Field label="Lösenfras" hint="Minst 8 tecken. Går inte att återställa om du glömmer den.">
             <TextInput type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
           </Field>
-          <p className="text-[13px] text-muted">Filen krypteras med AES-256 på enheten innan den sparas.</p>
         </>
       ) : (
-        <Note tone="warn" icon="alert">Utan lösenfras kan vem som helst som får tag i filen läsa den. Förvara den säkert.</Note>
+        <p className="text-[13px] text-muted">Utan lösenfras kan den som får tag i filen läsa den.</p>
       )}
     </Sheet>
   );
